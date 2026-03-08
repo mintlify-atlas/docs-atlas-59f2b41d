@@ -1,0 +1,128 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Rev-dep",
+  "projectDescription": "Dependency analysis and optimization toolkit for modern JavaScript and TypeScript codebases with a very fast CLI.",
+  "theme": "aspen",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/how-it-works",
+              "concepts/dependency-analysis",
+              "concepts/performance"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/overview",
+              "configuration/config-file",
+              "configuration/rules",
+              "configuration/checks"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/monorepo-support",
+              "guides/exploratory-toolkit",
+              "guides/ci-integration",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "CLI Reference",
+        "groups": [
+          {
+            "group": "Commands",
+            "pages": [
+              "cli/overview"
+            ]
+          },
+          {
+            "group": "Configuration Commands",
+            "pages": [
+              "cli/config-init",
+              "cli/config-run"
+            ]
+          },
+          {
+            "group": "Analysis Commands",
+            "pages": [
+              "cli/circular",
+              "cli/entry-points",
+              "cli/files",
+              "cli/resolve",
+              "cli/imported-by",
+              "cli/unresolved"
+            ]
+          },
+          {
+            "group": "Node Modules Commands",
+            "pages": [
+              "cli/node-modules-used",
+              "cli/node-modules-unused",
+              "cli/node-modules-missing",
+              "cli/node-modules-installed",
+              "cli/node-modules-dirs-size",
+              "cli/node-modules-duplicates"
+            ]
+          },
+          {
+            "group": "Utility Commands",
+            "pages": [
+              "cli/lines-of-code",
+              "cli/list-cwd-files"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "10x-200x faster than alternatives with Go-based implementation",
+    "Config-based codebase governance with multiple checks in one pass",
+    "First-class monorepo support with workspace resolution",
+    "Circular dependency detection",
+    "Unused/missing dependency detection",
+    "Orphan file detection with autofix",
+    "Module boundaries enforcement",
+    "Import conventions with autofix",
+    "Exploratory CLI toolkit for dependency debugging"
+  ],
+  "publicApiSurface": [
+    "rev-dep circular",
+    "rev-dep config init",
+    "rev-dep config run",
+    "rev-dep entry-points",
+    "rev-dep files",
+    "rev-dep resolve",
+    "rev-dep imported-by",
+    "rev-dep unresolved",
+    "rev-dep node-modules used",
+    "rev-dep node-modules unused",
+    "rev-dep node-modules missing",
+    "rev-dep node-modules installed",
+    "rev-dep node-modules dirs-size",
+    "rev-dep node-modules installed-duplicates",
+    "rev-dep lines-of-code",
+    "rev-dep list-cwd-files"
+  ]
+}
