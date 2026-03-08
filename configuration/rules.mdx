@@ -1,0 +1,478 @@
+---
+title: 'Rules'
+description: 'Define rules to target different parts of your codebase with specific checks'
+---
+
+## What are Rules?
+
+Rules are the building blocks of your Rev-dep configuration. Each rule targets a specific directory in your project and defines which checks should run on files within that scope.
+
+<Info>
+Think of rules as **isolated governance zones** - each with its own set of quality standards and architectural constraints.
+</Info>
+
+## Rule Structure
+
+Each rule in the `rules` array has the following structure:
+
+```json
+{
+  "rules": [
+    {
+      "path": ".",
+      "prodEntryPoints": [...],
+      "devEntryPoints": [...],
+      "followMonorepoPackages": true,
+      "moduleBoundaries": [...],
+      "circularImportsDetection": {...},
+      "orphanFilesDetection": {...},
+      // ... other checks
+    }
+  ]
+}
+```
+
+## Rule Properties
+
+### Path Configuration
+
+<ParamField path="path" type="string" required>
+  Target directory path for this rule.
+  
+  ```json
+  "path": "."
+  "path": "packages/client"
+  "path": "src/features/auth"
+  ```
+  
+  <Note>
+  - Use `"."` for the root directory
+  - Paths must be relative to the config file location
+  - Paths starting with `"./"` are automatically normalized
+  - Paths containing `"../"` are rejected for security
+  </Note>
+</ParamField>
+
+### Entry Points
+
+<ParamField path="prodEntryPoints" type="string[]">
+  Production entry point glob patterns.
+  
+  ```json
+  "prodEntryPoints": [
+    "src/main.tsx",
+    "src/pages/**/*.tsx",
+    "src/server.ts"
+  ]
+  ```
+  
+  Used as default entry points for:
+  - `orphanFilesDetection` (if `validEntryPoints` not specified)
+  - `unusedExportsDetection` (if `validEntryPoints` not specified)
+  - `devDepsUsageOnProdDetection` (if `prodEntryPoints` not specified)
+  
+  <Tip>
+  Define entry points that are actually loaded in production environments.
+  </Tip>
+</ParamField>
+
+<ParamField path="devEntryPoints" type="string[]">
+  Development entry point glob patterns.
+  
+  ```json
+  "devEntryPoints": [
+    "scripts/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.stories.*"
+  ]
+  ```
+  
+  Combined with `prodEntryPoints` as defaults for:
+  - `orphanFilesDetection.validEntryPoints`
+  - `unusedExportsDetection.validEntryPoints`
+  
+  <Tip>
+  Include test files, scripts, and development-only code.
+  </Tip>
+</ParamField>
+
+### Monorepo Support
+
+<ParamField path="followMonorepoPackages" type="boolean | string[]">
+  Control monorepo package resolution.
+  
+  ```json
+  "followMonorepoPackages": true
+  "followMonorepoPackages": false
+  "followMonorepoPackages": ["@myorg/package-a", "@myorg/package-b"]
+  ```
+  
+  **Values:**
+  - `true` (default): Follow all workspace packages
+  - `false`: Disable workspace package resolution
+  - `["pkg1", "pkg2"]`: Follow only specified package names
+  
+  <Note>
+  When enabled, Rev-dep resolves imports between monorepo packages and validates cross-package dependencies.
+  </Note>
+</ParamField>
+
+## Check Configuration
+
+Each rule can enable specific checks. Most checks support both single object and array formats:
+
+### Single Detector (Most Common)
+
+```json
+{
+  "circularImportsDetection": {
+    "enabled": true,
+    "ignoreTypeImports": true
+  }
+}
+```
+
+### Multiple Detectors (Advanced)
+
+```json
+{
+  "orphanFilesDetection": [
+    {
+      "enabled": true,
+      "validEntryPoints": ["src/main.tsx"],
+      "graphExclude": ["**/*.test.*"]
+    },
+    {
+      "enabled": true,
+      "validEntryPoints": ["scripts/build.ts"],
+      "graphExclude": ["src/**/*"]
+    }
+  ]
+}
+```
+
+<Info>
+Multiple detector instances allow you to run the same check with different configurations within a single rule.
+</Info>
+
+## Example Configurations
+
+<CodeGroup>
+
+```json Single Package
+{
+  "configVersion": "1.6",
+  "rules": [
+    {
+      "path": ".",
+      "prodEntryPoints": ["src/index.ts"],
+      "devEntryPoints": ["**/*.test.ts"],
+      
+      "moduleBoundaries": [
+        {
+          "name": "core",
+          "pattern": "src/core/**/*",
+          "allow": ["src/utils/**/*"],
+          "deny": ["src/ui/**/*"]
+        }
+      ],
+      
+      "circularImportsDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true
+      },
+      
+      "unusedExportsDetection": {
+        "enabled": true,
+        "autofix": true
+      }
+    }
+  ]
+}
+```
+
+```json Monorepo - Multiple Rules
+{
+  "configVersion": "1.6",
+  "rules": [
+    {
+      "path": ".",
+      "moduleBoundaries": [
+        {
+          "name": "packages",
+          "pattern": "packages/**/*",
+          "allow": ["packages/**/*"]
+        }
+      ]
+    },
+    {
+      "path": "packages/client",
+      "prodEntryPoints": ["src/index.tsx", "src/pages/**/*.tsx"],
+      "devEntryPoints": ["**/*.test.*"],
+      
+      "moduleBoundaries": [
+        {
+          "name": "ui-components",
+          "pattern": "src/components/**/*",
+          "allow": ["src/hooks/**/*", "src/utils/**/*"],
+          "deny": ["src/api/**/*"]
+        }
+      ],
+      
+      "circularImportsDetection": { "enabled": true },
+      "unusedExportsDetection": { "enabled": true }
+    },
+    {
+      "path": "packages/server",
+      "prodEntryPoints": ["src/index.ts"],
+      "devEntryPoints": ["**/*.test.ts"],
+      
+      "circularImportsDetection": { "enabled": true },
+      "devDepsUsageOnProdDetection": { "enabled": true },
+      
+      "restrictedImportsDetection": {
+        "enabled": true,
+        "entryPoints": ["src/index.ts"],
+        "denyFiles": ["**/*.tsx"],
+        "denyModules": ["react", "react-dom"]
+      }
+    }
+  ]
+}
+```
+
+```json Feature-Based Rules
+{
+  "configVersion": "1.6",
+  "rules": [
+    {
+      "path": "src/features/auth",
+      "prodEntryPoints": ["index.ts"],
+      
+      "moduleBoundaries": [
+        {
+          "name": "auth-feature",
+          "pattern": "**/*",
+          "allow": ["../../shared/**/*", "../../utils/**/*"],
+          "deny": ["../../features/**/*"]
+        }
+      ],
+      
+      "circularImportsDetection": { "enabled": true }
+    },
+    {
+      "path": "src/features/dashboard",
+      "prodEntryPoints": ["index.ts"],
+      
+      "moduleBoundaries": [
+        {
+          "name": "dashboard-feature",
+          "pattern": "**/*",
+          "allow": ["../../shared/**/*", "../../utils/**/*"],
+          "deny": ["../../features/**/*"]
+        }
+      ],
+      
+      "circularImportsDetection": { "enabled": true }
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+## Entry Point Inheritance
+
+Some detectors inherit entry points from rule-level configuration:
+
+<Accordion title="Orphan Files Detection">
+  If `validEntryPoints` is not specified in the detector config, it defaults to:
+  
+  ```
+  prodEntryPoints + devEntryPoints (merged and deduplicated)
+  ```
+  
+  **Example:**
+  ```json
+  {
+    "prodEntryPoints": ["src/main.tsx"],
+    "devEntryPoints": ["**/*.test.ts"],
+    "orphanFilesDetection": {
+      "enabled": true
+      // Inherits: ["src/main.tsx", "**/*.test.ts"]
+    }
+  }
+  ```
+</Accordion>
+
+<Accordion title="Unused Exports Detection">
+  If `validEntryPoints` is not specified, it defaults to:
+  
+  ```
+  prodEntryPoints + devEntryPoints (merged and deduplicated)
+  ```
+  
+  Exports from files matching these patterns are never reported as unused.
+</Accordion>
+
+<Accordion title="Dev Deps Usage on Prod Detection">
+  If `prodEntryPoints` is not specified in the detector config, it defaults to the rule-level `prodEntryPoints`.
+  
+  **Example:**
+  ```json
+  {
+    "prodEntryPoints": ["src/main.tsx"],
+    "devDepsUsageOnProdDetection": {
+      "enabled": true
+      // Inherits: ["src/main.tsx"]
+    }
+  }
+  ```
+</Accordion>
+
+## Running Specific Rules
+
+You can run a subset of rules using the `--rules` flag:
+
+```bash
+# Run only the client package rule
+rev-dep config run --rules packages/client
+
+# Run multiple specific rules
+rev-dep config run --rules "packages/client,packages/server"
+```
+
+<Tip>
+Use this during development to speed up iteration on specific packages.
+</Tip>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Start Simple, Add Gradually">
+    Begin with basic checks enabled and gradually add more strict rules:
+    
+    1. Start with `circularImportsDetection` and `unresolvedImportsDetection`
+    2. Add `unusedNodeModulesDetection` and `missingNodeModulesDetection`
+    3. Introduce `moduleBoundaries` for architecture enforcement
+    4. Enable `unusedExportsDetection` and `orphanFilesDetection` with autofix
+  </Accordion>
+  
+  <Accordion title="Use Appropriate Granularity">
+    **Too few rules:** Harder to configure different checks for different areas
+    
+    **Too many rules:** Slower execution, harder to maintain
+    
+    **Good balance:**
+    - One rule per monorepo package
+    - One rule per major feature domain
+    - Separate rules for frontend/backend if in same repo
+  </Accordion>
+  
+  <Accordion title="Define Clear Entry Points">
+    Accurate entry points are critical for:
+    - Orphan file detection
+    - Unused exports detection
+    - Dev dependencies detection
+    
+    **Good entry points:**
+    ```json
+    "prodEntryPoints": [
+      "src/main.tsx",          // Main app entry
+      "src/pages/**/*.tsx",    // Next.js pages
+      "src/server.ts"          // Server entry
+    ],
+    "devEntryPoints": [
+      "scripts/**",            // Build scripts
+      "**/*.test.*",           // Tests
+      "**/*.stories.*"         // Storybook stories
+    ]
+    ```
+  </Accordion>
+  
+  <Accordion title="Leverage Monorepo Package Following">
+    For monorepo projects, enable `followMonorepoPackages` to:
+    - Resolve cross-package imports correctly
+    - Detect missing package.json dependencies
+    - Enforce boundaries between packages
+    
+    ```json
+    {
+      "path": "packages/client",
+      "followMonorepoPackages": true,
+      "moduleBoundaries": [
+        {
+          "name": "no-server-imports",
+          "pattern": "**/*",
+          "deny": ["../../packages/server/**/*"]
+        }
+      ]
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="No files found for this rule">
+    **Symptoms:** Warning message `"No files found for this rule"`
+    
+    **Causes:**
+    - Incorrect `path` value
+    - All files excluded by `ignoreFiles`
+    - Path doesn't exist
+    
+    **Solution:**
+    - Verify the `path` is correct relative to config file
+    - Check global `ignoreFiles` patterns
+    - Ensure the directory contains analyzable files (.js, .ts, .jsx, .tsx)
+  </Accordion>
+  
+  <Accordion title="Rule path validation error">
+    **Symptoms:** Error about invalid rule path
+    
+    **Causes:**
+    - Path contains `"../"`
+    - Empty path
+    - Path with only `"./"`
+    
+    **Solution:**
+    - Use `"."` for root
+    - Use subdirectory names without `"./"` prefix: `"packages/client"`
+    - Never use `"../"` to go outside project
+  </Accordion>
+  
+  <Accordion title="Missing package.json warning">
+    **Symptoms:** Warning about missing package.json in rule path
+    
+    **Impact:**
+    - Node modules detection won't work
+    - Monorepo package resolution may fail
+    
+    **Solution:**
+    - Ensure each rule path has a package.json file
+    - For monorepo packages, each package should have its own package.json
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Available Checks" icon="check-double" href="/configuration/checks">
+    Explore all check types and their configuration
+  </Card>
+  
+  <Card title="Module Boundaries" icon="border-all" href="/configuration/checks#moduleboundaries">
+    Enforce architectural constraints
+  </Card>
+  
+  <Card title="Import Conventions" icon="code" href="/configuration/checks#importconventions">
+    Standardize import styles
+  </Card>
+  
+  <Card title="Config File Reference" icon="file-code" href="/configuration/config-file">
+    Complete config schema documentation
+  </Card>
+</CardGroup>

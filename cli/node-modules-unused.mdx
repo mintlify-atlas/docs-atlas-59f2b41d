@@ -1,0 +1,114 @@
+---
+title: 'node-modules unused'
+description: 'Find installed packages that are not imported in your code'
+---
+
+## Description
+
+Compares package.json dependencies with actual imports in your codebase to identify potentially unused packages. This helps clean up your dependencies and reduce bundle size.
+
+## Usage
+
+```bash
+rev-dep node-modules unused [flags]
+```
+
+## Examples
+
+```bash
+# Find unused dependencies, excluding type definitions
+rev-dep node-modules unused --exclude-modules=@types/*
+
+# Count unused modules
+rev-dep node-modules unused --count
+
+# Find unused packages with verbose output
+rev-dep node-modules unused --verbose
+
+# Analyze from specific entry points
+rev-dep node-modules unused -p src/main.ts -p src/worker.ts
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="strings">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-n, --count" type="boolean">
+  Only display the count of modules
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-p, --entry-points" type="strings">
+  Entry point file(s) to start analysis from (default: auto-detected)
+</ParamField>
+
+<ParamField path="-e, --exclude-modules" type="strings">
+  List of modules to exclude from the output
+</ParamField>
+
+<ParamField path="-b, --files-with-binaries" type="strings">
+  Additional files to search for binary usages. Use paths relative to cwd
+</ParamField>
+
+<ParamField path="-m, --files-with-node-modules" type="strings">
+  Additional files to search for module imports. Use paths relative to cwd
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="strings">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for unused
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="-i, --include-modules" type="strings">
+  List of modules to include in the output
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--pkg-fields-with-binaries" type="strings">
+  Additional package.json fields to check for binary usages
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="--zero-exit-code" type="boolean">
+  Use this flag to always return zero exit code
+</ParamField>
+
+## Use Cases
+
+<Card title="Dependency Cleanup" icon="broom">
+  Identify dependencies listed in package.json that are no longer used in your code.
+</Card>
+
+<Card title="Reduce Bundle Size" icon="compress">
+  Remove unused packages to reduce your project's bundle size and installation time.
+</Card>
+
+<Card title="CI/CD Integration" icon="gear">
+  Use `--zero-exit-code` in CI pipelines to report unused dependencies without failing builds.
+</Card>
+
+<Tip>
+  When analyzing unused dependencies, consider excluding type-only packages with `--exclude-modules=@types/*` as they may be needed for development but not imported directly in code.
+</Tip>

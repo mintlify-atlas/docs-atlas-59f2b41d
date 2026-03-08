@@ -1,0 +1,59 @@
+---
+title: 'node-modules dirs-size'
+description: 'Calculate cumulative file size in node_modules directories'
+---
+
+## Description
+
+Calculates and displays the size of node_modules folders in the current directory and subdirectories. Sizes will be smaller than actual file size taken on disk. The tool calculates actual file size rather than file size on disk (related to disk blocks usage).
+
+## Usage
+
+```bash
+rev-dep node-modules dirs-size [flags]
+```
+
+## Examples
+
+```bash
+# Calculate node_modules size in current directory
+rev-dep node-modules dirs-size
+
+# Calculate size in a specific directory
+rev-dep node-modules dirs-size --cwd=/path/to/project
+
+# Calculate sizes across a monorepo
+rev-dep node-modules dirs-size --cwd=/path/to/monorepo
+```
+
+## Flags
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for dirs-size
+</ParamField>
+
+## Use Cases
+
+<Card title="Disk Space Management" icon="hard-drive">
+  Understand how much disk space your node_modules directories are consuming.
+</Card>
+
+<Card title="Monorepo Analysis" icon="folder-tree">
+  Calculate the total size of all node_modules directories in a monorepo.
+</Card>
+
+<Card title="Pre-Optimization Measurement" icon="chart-line">
+  Measure size before running deduplication to quantify potential savings.
+</Card>
+
+<Note>
+  The reported size is the actual file size, not the disk space used (which accounts for block allocation). The actual disk usage may be higher.
+</Note>
+
+## Related Commands
+
+- [node-modules installed-duplicates](/cli/node-modules-duplicates) - Use `--size-stats` to see before/after optimization sizes

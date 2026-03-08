@@ -1,0 +1,120 @@
+---
+title: "entry-points"
+description: "Discover and list all entry points in the project"
+---
+
+## Overview
+
+The `rev-dep entry-points` command analyzes your project structure to identify all potential entry points. An entry point is a source file that is not imported by any other file.
+
+Entry points can represent:
+- The main entry of the application
+- Individual pages or features
+- Configuration or test bootstrap files
+
+This command is useful for understanding your application's architecture and dependencies.
+
+## Usage
+
+```bash
+rev-dep entry-points [flags]
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="string[]">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-n, --count" type="boolean">
+  Only display the number of entry points found
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="string[]">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--graph-exclude" type="string[]">
+  Exclude files matching these glob patterns from analysis
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--print-deps-count" type="boolean">
+  Show the number of dependencies for each entry point
+</ParamField>
+
+<ParamField path="--result-exclude" type="string[]">
+  Exclude files matching these glob patterns from results
+</ParamField>
+
+<ParamField path="--result-include" type="string[]">
+  Only include files matching these glob patterns in results
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for entry-points command
+</ParamField>
+
+## Examples
+
+### List all entry points
+
+```bash
+rev-dep entry-points
+```
+
+### Show dependency counts for each entry point
+
+```bash
+rev-dep entry-points --print-deps-count
+```
+
+This helps identify which entry points have the most dependencies, useful for optimization.
+
+### Count total entry points
+
+```bash
+rev-dep entry-points --count
+```
+
+### Filter entry points by pattern
+
+```bash
+rev-dep entry-points --result-include="src/pages/**/*.tsx"
+```
+
+### Exclude test files from results
+
+```bash
+rev-dep entry-points --result-exclude="**/*.test.ts" --result-exclude="**/*.spec.ts"
+```
+
+### Exclude test files from analysis
+
+```bash
+rev-dep entry-points --graph-exclude="**/__tests__/**" --graph-exclude="**/*.test.ts"
+```
+
+## Related Commands
+
+- [files](/cli/files) - List all files in an entry point's dependency tree
+- [resolve](/cli/resolve) - Trace dependency paths between files

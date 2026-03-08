@@ -1,80 +1,480 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Get up and running with Rev-dep in minutes
 ---
 
-## Get started in three steps
-
-Get your documentation site running locally and make your first customization.
-
-### Step 1: Set up your local environment
-
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 2: Deploy your changes
-
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
-
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
-
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
-
-### Step 3: Go live
-
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
-
-## Next steps
-
-Now that you have your docs running, explore these key features:
-
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+This guide will help you run your first Rev-dep checks and understand the output. We'll use both exploratory CLI commands and config-based governance.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+Make sure you've [installed Rev-dep](/installation) before proceeding.
 </Note>
+
+## Exploratory Commands
+
+Start by exploring your codebase with instant CLI commands. These are perfect for understanding your dependency structure.
+
+### Detect Circular Dependencies
+
+Circular imports can cause hard-to-debug issues. Find them instantly:
+
+```bash
+rev-dep circular
+```
+
+<Tip>
+Use `--ignore-type-imports` to exclude TypeScript type-only imports from analysis.
+</Tip>
+
+**Example output:**
+
+```
+Found 2 circular dependency chains:
+
+1. src/features/auth/utils.ts → src/features/auth/service.ts → src/features/auth/utils.ts
+2. src/components/Button.tsx → src/components/Icon.tsx → src/components/Button.tsx
+```
+
+### Find Unused Dependencies
+
+Identify npm packages declared in `package.json` but never imported:
+
+```bash
+rev-dep node-modules unused
+```
+
+**Example output:**
+
+```
+Unused node modules (3):
+  - lodash
+  - moment
+  - axios
+```
+
+### Discover Entry Points
+
+Find all entry points in your project:
+
+```bash
+rev-dep entry-points
+```
+
+**Example output:**
+
+```
+Entry points (4):
+  - src/index.ts
+  - src/server.ts
+  - scripts/build.js
+  - src/pages/index.tsx
+```
+
+### Trace File Dependencies
+
+See all files imported by a specific entry point:
+
+```bash
+rev-dep files --entry-point src/index.ts
+```
+
+**Example output:**
+
+```
+Files imported by src/index.ts (12):
+  - src/utils/helper.ts
+  - src/features/auth/index.ts
+  - src/features/auth/service.ts
+  - src/components/App.tsx
+  ...
+```
+
+### Find Where a File is Used
+
+Discover which entry points depend on a specific file:
+
+```bash
+rev-dep resolve --file src/utils/helper.ts
+```
+
+**Example output:**
+
+```
+File src/utils/helper.ts is used by 3 entry points:
+
+1. src/index.ts
+   → src/features/auth/service.ts
+   → src/utils/helper.ts
+
+2. src/server.ts
+   → src/api/routes.ts
+   → src/utils/helper.ts
+
+3. src/pages/dashboard.tsx
+   → src/components/Stats.tsx
+   → src/utils/helper.ts
+```
+
+## Config-Based Governance
+
+For comprehensive project checks and CI integration, use Rev-dep's config-based approach. This is **significantly faster** than running individual commands.
+
+### Initialize Configuration
+
+Create a configuration file with default checks:
+
+```bash
+rev-dep config init
+```
+
+This creates a `rev-dep.config.json` file:
+
+<CodeGroup>
+
+```json Single Package
+{
+  "configVersion": "1.6",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  "rules": [
+    {
+      "path": ".",
+      "prodEntryPoints": ["src/index.ts"],
+      "devEntryPoints": ["**/*.test.*"],
+      "circularImportsDetection": {
+        "enabled": true
+      },
+      "orphanFilesDetection": {
+        "enabled": true,
+        "autofix": true
+      },
+      "unusedNodeModulesDetection": {
+        "enabled": true
+      }
+    }
+  ]
+}
+```
+
+```json Monorepo
+{
+  "configVersion": "1.6",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  "rules": [
+    {
+      "path": ".",
+      "circularImportsDetection": {
+        "enabled": true
+      },
+      "unusedNodeModulesDetection": {
+        "enabled": true
+      }
+    },
+    {
+      "path": "packages/ui",
+      "prodEntryPoints": ["src/index.ts"],
+      "orphanFilesDetection": {
+        "enabled": true
+      }
+    },
+    {
+      "path": "packages/api",
+      "prodEntryPoints": ["src/server.ts"],
+      "orphanFilesDetection": {
+        "enabled": true
+      }
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+### Run All Checks
+
+Execute all checks defined in your configuration:
+
+```bash
+rev-dep config run
+```
+
+<Steps>
+
+<Step title="Rev-dep analyzes your codebase">
+Builds a comprehensive dependency graph in a single pass.
+</Step>
+
+<Step title="Multiple checks run in parallel">
+All enabled checks execute simultaneously for maximum performance.
+</Step>
+
+<Step title="Results are displayed">
+Violations are grouped by check type with file locations.
+</Step>
+
+</Steps>
+
+**Example output:**
+
+```
+✓ Analyzing project structure...
+✓ Building dependency graph...
+✓ Running checks...
+
+────────────────────────────────────────────────────────
+Rule: . (root)
+────────────────────────────────────────────────────────
+
+✓ Circular Imports Detection: No issues found
+
+❌ Orphan Files Detection (2 issues):
+  - src/utils/orphan.ts
+  - src/legacy/old-helper.ts
+
+❌ Unused Node Modules Detection (3 issues):
+  - lodash
+  - moment  
+  - axios
+
+✓ Missing Node Modules Detection: No issues found
+
+────────────────────────────────────────────────────────
+Summary: 5 issues found across 2 checks
+────────────────────────────────────────────────────────
+```
+
+### View All Issues
+
+By default, Rev-dep shows the first 5 issues per check. To see everything:
+
+```bash
+rev-dep config run --list-all-issues
+```
+
+### Apply Automatic Fixes
+
+Many checks support automatic fixes. Apply them with:
+
+```bash
+rev-dep config run --fix
+```
+
+<Warning>
+Review changes carefully after running `--fix`. The command will delete orphan files, remove unused exports, and modify import statements.
+</Warning>
+
+**Checks with autofix support:**
+- `orphanFilesDetection` - Deletes orphan files
+- `unusedExportsDetection` - Removes unused exports
+- `importConventions` - Fixes import style violations
+
+## Real-World Example
+
+Let's walk through a complete example with a TypeScript project:
+
+<Steps>
+
+<Step title="Create a sample project structure">
+```bash
+mkdir my-project && cd my-project
+npm init -y
+npm install -D rev-dep typescript
+```
+</Step>
+
+<Step title="Create some source files">
+```typescript src/index.ts
+import { helper } from './utils/helper';
+import { featureA } from './features/featureA';
+
+console.log('Main entry point');
+helper();
+featureA();
+```
+
+```typescript src/utils/helper.ts
+export function helper() {
+  console.log('Helper function called');
+}
+
+export function unusedHelper() {
+  // This is never used
+  return 'unused';
+}
+```
+
+```typescript src/utils/orphan.ts
+// This file is never imported anywhere
+export function orphanFunction() {
+  return 'I am alone';
+}
+```
+</Step>
+
+<Step title="Initialize Rev-dep configuration">
+```bash
+npx rev-dep config init
+```
+
+Edit `rev-dep.config.json` to enable checks:
+
+```json
+{
+  "configVersion": "1.6",
+  "rules": [
+    {
+      "path": ".",
+      "prodEntryPoints": ["src/index.ts"],
+      "unusedExportsDetection": {
+        "enabled": true,
+        "autofix": true
+      },
+      "orphanFilesDetection": {
+        "enabled": true,
+        "autofix": true
+      }
+    }
+  ]
+}
+```
+</Step>
+
+<Step title="Run checks">
+```bash
+npx rev-dep config run
+```
+
+**Output:**
+```
+❌ Unused Exports Detection (1 issue):
+  - unusedHelper in src/utils/helper.ts:5
+
+❌ Orphan Files Detection (1 issue):
+  - src/utils/orphan.ts
+
+Summary: 2 issues found
+```
+</Step>
+
+<Step title="Apply fixes">
+```bash
+npx rev-dep config run --fix
+```
+
+Rev-dep will:
+- Remove the `unusedHelper` export from `src/utils/helper.ts`
+- Delete the orphaned `src/utils/orphan.ts` file
+</Step>
+
+<Step title="Verify clean codebase">
+```bash
+npx rev-dep config run
+```
+
+**Output:**
+```
+✓ Unused Exports Detection: No issues found
+✓ Orphan Files Detection: No issues found
+
+Summary: All checks passed!
+```
+</Step>
+
+</Steps>
+
+## Performance Benefits
+
+The config-based approach provides significant performance advantages:
+
+- **Single dependency tree build** - Analyzes your codebase once
+- **Parallel rule execution** - Processes multiple rules simultaneously  
+- **Parallel check execution** - Runs all enabled checks within each rule in parallel
+- **Optimized file discovery** - Discovers files once and reuses across checks
+
+<Tip>
+For a 500k+ LoC monorepo, `rev-dep config run` executes all checks in approximately **500ms** - that's **20-200x faster** than running individual commands sequentially!
+</Tip>
+
+## Monorepo Usage
+
+For monorepo projects, enable cross-package dependency resolution:
+
+```bash
+rev-dep circular --follow-monorepo-packages
+```
+
+Or in your config:
+
+```json
+{
+  "rules": [
+    {
+      "path": ".",
+      "followMonorepoPackages": true,
+      "circularImportsDetection": {
+        "enabled": true
+      }
+    }
+  ]
+}
+```
+
+## Integrate with CI
+
+Add Rev-dep to your CI pipeline for continuous governance:
+
+<CodeGroup>
+
+```yaml GitHub Actions
+name: Dependency Checks
+
+on: [push, pull_request]
+
+jobs:
+  rev-dep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      - run: npm ci
+      - run: npx rev-dep config run
+```
+
+```yaml GitLab CI
+rev-dep-checks:
+  image: node:18
+  script:
+    - npm ci
+    - npx rev-dep config run
+```
+
+```javascript CircleCI
+version: 2.1
+jobs:
+  rev-dep:
+    docker:
+      - image: node:18
+    steps:
+      - checkout
+      - run: npm ci
+      - run: npx rev-dep config run
+```
+
+</CodeGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration Guide" icon="gear" href="/configuration/overview">
+    Learn about all available checks and options
+  </Card>
+  <Card title="CLI Reference" icon="terminal" href="/cli/overview">
+    Explore all CLI commands and flags
+  </Card>
+  <Card title="Module Boundaries" icon="shield" href="/configuration/checks">
+    Enforce architectural constraints
+  </Card>
+  <Card title="Import Conventions" icon="code" href="/configuration/checks">
+    Standardize import patterns
+  </Card>
+</CardGroup>

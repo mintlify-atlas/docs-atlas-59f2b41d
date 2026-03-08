@@ -1,0 +1,153 @@
+---
+title: "unresolved"
+description: "List unresolved imports in the project"
+---
+
+## Overview
+
+The `rev-dep unresolved` command detects and lists imports that could not be resolved during import resolution. This helps identify broken imports, missing files, or configuration issues in your project.
+
+The output groups imports by file, making it easy to identify which files have resolution problems.
+
+## Usage
+
+```bash
+rev-dep unresolved [flags]
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="string[]">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="--custom-asset-extensions" type="string[]">
+  Additional asset extensions treated as resolvable (e.g. glb,mp3)
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="string[]">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--ignore" type="map[string]string" default="[]">
+  Map of file path (relative to cwd) to exact import request to ignore (e.g. --ignore src/index.ts=some-module)
+</ParamField>
+
+<ParamField path="--ignore-files" type="string[]">
+  File path glob patterns to ignore in unresolved output
+</ParamField>
+
+<ParamField path="--ignore-imports" type="string[]">
+  Import requests to ignore globally in unresolved output
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for unresolved command
+</ParamField>
+
+## Examples
+
+### Check for unresolved imports
+
+```bash
+rev-dep unresolved
+```
+
+### Ignore specific imports globally
+
+```bash
+rev-dep unresolved --ignore-imports="@mocked/module" --ignore-imports="virtual:*"
+```
+
+Useful for ignoring known virtual modules or mocked dependencies used in tests.
+
+### Ignore specific file-import combinations
+
+```bash
+rev-dep unresolved --ignore src/index.ts=some-module --ignore src/test.ts=mock-module
+```
+
+### Ignore all test files
+
+```bash
+rev-dep unresolved --ignore-files="**/*.test.ts" --ignore-files="**/*.spec.ts"
+```
+
+### Handle custom asset types
+
+```bash
+rev-dep unresolved --custom-asset-extensions=glb,mp3,wav,gltf
+```
+
+If your project imports 3D models or audio files, add their extensions so they're treated as resolvable.
+
+### Check with monorepo support
+
+```bash
+rev-dep unresolved --follow-monorepo-packages
+```
+
+### Use custom config files
+
+```bash
+rev-dep unresolved --tsconfig-json ./tsconfig.build.json --package-json ./package.json
+```
+
+## Common Causes of Unresolved Imports
+
+<AccordionGroup>
+  <Accordion title="Missing TypeScript path mappings">
+    If you use path aliases like `@/components`, ensure they're configured in `tsconfig.json` under `compilerOptions.paths`.
+  </Accordion>
+
+  <Accordion title="Missing package.json exports">
+    For monorepos, ensure packages define proper `exports` fields in their package.json.
+  </Accordion>
+
+  <Accordion title="Incorrect file extensions">
+    Importing `./file.jsx` when the file is actually `./file.tsx`, or missing extensions entirely.
+  </Accordion>
+
+  <Accordion title="Missing dependencies">
+    The imported package isn't installed or isn't listed in package.json. See [node-modules missing](/cli/node-modules#missing) command.
+  </Accordion>
+
+  <Accordion title="Asset imports without loader configuration">
+    Importing images, CSS, or other assets without proper TypeScript or bundler configuration.
+  </Accordion>
+</AccordionGroup>
+
+## Use Cases
+
+<Card title="CI/CD validation" icon="check">
+  Run this command in CI to catch broken imports before they reach production.
+</Card>
+
+<Card title="Migration verification" icon="code-branch">
+  After refactoring or moving files, verify all imports still resolve correctly.
+</Card>
+
+<Card title="TypeScript configuration debugging" icon="gear">
+  Identify issues with path aliases, module resolution, or tsconfig settings.
+</Card>
+
+## Related Commands
+
+- [resolve](/cli/resolve) - Trace how imports are resolved
+- [imported-by](/cli/imported-by) - Find files that import a target file

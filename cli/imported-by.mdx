@@ -1,0 +1,139 @@
+---
+title: "imported-by"
+description: "List all files that directly import the specified file"
+---
+
+## Overview
+
+The `rev-dep imported-by` command finds and lists all files in the project that directly import the specified file. This is also known as finding "reverse dependencies" or "dependents."
+
+This is useful for understanding the impact of changes to a particular file. It answers the question: "What breaks if I change or delete this file?"
+
+## Usage
+
+```bash
+rev-dep imported-by [flags]
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="string[]">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-n, --count" type="boolean">
+  Only display the count of importing files
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-f, --file" type="string" required>
+  Target file to find importers for
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="string[]">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--list-imports" type="boolean">
+  List the import identifiers used by each file
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for imported-by command
+</ParamField>
+
+## Examples
+
+### Find files importing a utility
+
+```bash
+rev-dep imported-by --file src/utils/helpers.ts
+```
+
+### Count importers
+
+```bash
+rev-dep imported-by --file src/utils/helpers.ts --count
+```
+
+Quickly see how widely used a file is.
+
+### Show what's being imported
+
+```bash
+rev-dep imported-by --file src/utils/helpers.ts --list-imports
+```
+
+This shows not just which files import the target, but also which specific exports they use:
+
+```
+src/components/Button.tsx
+  - formatDate
+  - calculateSum
+
+src/pages/Dashboard.tsx
+  - formatDate
+```
+
+### Check imports across monorepo
+
+```bash
+rev-dep imported-by --file packages/shared/src/utils.ts --follow-monorepo-packages
+```
+
+### Use custom paths
+
+```bash
+rev-dep imported-by --file src/utils/helpers.ts --cwd ./packages/app --tsconfig-json ./tsconfig.build.json
+```
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="Impact analysis before changes">
+    Before modifying a shared utility, see which files depend on it to assess the impact.
+  </Accordion>
+
+  <Accordion title="Safe deletion">
+    Check if a file has any importers before removing it. If the count is 0, it's likely safe to delete.
+  </Accordion>
+
+  <Accordion title="Refactoring planning">
+    When splitting or restructuring code, understand which files need to be updated.
+  </Accordion>
+
+  <Accordion title="Unused export detection">
+    Use `--list-imports` to see which exports are actually being used, helping identify unused code.
+  </Accordion>
+</AccordionGroup>
+
+## Tips
+
+<Tip>
+  If `imported-by` returns 0 results, the file is an **entry point** (nothing imports it). Use the [entry-points](/cli/entry-points) command to verify.
+</Tip>
+
+<Tip>
+  Combine with [resolve](/cli/resolve) to understand the full dependency chain, not just direct importers.
+</Tip>
+
+## Related Commands
+
+- [resolve](/cli/resolve) - Trace complete dependency paths between files
+- [files](/cli/files) - List all files in an entry point's dependency tree
+- [entry-points](/cli/entry-points) - Find files that aren't imported by anything

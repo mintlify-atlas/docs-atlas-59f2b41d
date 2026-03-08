@@ -1,0 +1,83 @@
+---
+title: "circular"
+description: "Detect circular dependencies in your project"
+---
+
+## Overview
+
+The `rev-dep circular` command analyzes your project to find circular dependencies between modules. Circular dependencies can cause hard-to-debug issues and should generally be avoided.
+
+A circular dependency occurs when a file directly or indirectly imports itself through a chain of imports. While this can lead to unpredictable runtime behavior, uninitialized values, or subtle bugs, circular dependencies between TypeScript type-only imports are usually harmless.
+
+## Usage
+
+```bash
+rev-dep circular [flags]
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="string[]">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="string[]">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for circular command
+</ParamField>
+
+## Examples
+
+### Basic circular dependency detection
+
+```bash
+rev-dep circular
+```
+
+### Ignore type imports
+
+```bash
+rev-dep circular --ignore-type-imports
+```
+
+This is useful when you want to focus only on runtime circular dependencies, since TypeScript type-only circular imports are typically harmless.
+
+### Check specific working directory
+
+```bash
+rev-dep circular --cwd ./packages/core
+```
+
+### Use with monorepo
+
+```bash
+rev-dep circular --follow-monorepo-packages
+```
+
+## Related Commands
+
+- [resolve](/cli/resolve) - Trace dependency paths between files
+- [entry-points](/cli/entry-points) - Discover project entry points

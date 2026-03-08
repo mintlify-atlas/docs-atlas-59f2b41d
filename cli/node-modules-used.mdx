@@ -1,0 +1,134 @@
+---
+title: 'node-modules used'
+description: 'List all npm packages imported in your code'
+---
+
+## Description
+
+Analyzes your code to identify which npm packages are actually being used. Helps keep track of your project's runtime dependencies.
+
+## Usage
+
+```bash
+rev-dep node-modules used [flags]
+```
+
+## Examples
+
+```bash
+# Analyze from a specific entry point and group by module
+rev-dep node-modules used -p src/index.ts --group-by-module
+
+# Count used modules
+rev-dep node-modules used --count
+
+# Show files using each module
+rev-dep node-modules used --group-by-module-files-count
+
+# Analyze multiple entry points
+rev-dep node-modules used -p src/index.ts -p src/server.ts
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="strings">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-n, --count" type="boolean">
+  Only display the count of modules
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-p, --entry-points" type="strings">
+  Entry point file(s) to start analysis from (default: auto-detected)
+</ParamField>
+
+<ParamField path="-e, --exclude-modules" type="strings">
+  List of modules to exclude from the output
+</ParamField>
+
+<ParamField path="-b, --files-with-binaries" type="strings">
+  Additional files to search for binary usages. Use paths relative to cwd
+</ParamField>
+
+<ParamField path="-m, --files-with-node-modules" type="strings">
+  Additional files to search for module imports. Use paths relative to cwd
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="strings">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--group-by-entry-point" type="boolean">
+  Organize output by entry point file path
+</ParamField>
+
+<ParamField path="--group-by-entry-point-modules-count" type="boolean">
+  Organize output by entry point and show count of unique modules
+</ParamField>
+
+<ParamField path="--group-by-file" type="boolean">
+  Organize output by project file path
+</ParamField>
+
+<ParamField path="--group-by-module" type="boolean">
+  Organize output by npm package name
+</ParamField>
+
+<ParamField path="--group-by-module-entry-points-count" type="boolean">
+  Organize output by npm package name and show count of entry points using it
+</ParamField>
+
+<ParamField path="--group-by-module-files-count" type="boolean">
+  Organize output by npm package name and show count of files using it
+</ParamField>
+
+<ParamField path="--group-by-module-show-entry-points" type="boolean">
+  Organize output by npm package name and list entry points using it
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for used
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="-i, --include-modules" type="strings">
+  List of modules to include in the output
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--pkg-fields-with-binaries" type="strings">
+  Additional package.json fields to check for binary usages
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+## Use Cases
+
+<Card title="Track Runtime Dependencies" icon="magnifying-glass">
+  Identify which npm packages are actually being used in your codebase to maintain an accurate dependency list.
+</Card>
+
+<Card title="Monorepo Analysis" icon="folder-tree">
+  Use `--follow-monorepo-packages` to analyze dependencies across workspace packages.
+</Card>
+
+<Card title="Entry Point Analysis" icon="door-open">
+  Group by entry points to see which dependencies are used by different parts of your application.
+</Card>

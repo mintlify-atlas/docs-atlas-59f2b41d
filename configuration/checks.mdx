@@ -1,0 +1,642 @@
+---
+title: 'Available Checks'
+description: 'Complete reference for all detection checks and their configuration options'
+---
+
+## Overview
+
+Rev-dep provides 10 different check types to enforce codebase quality and architectural constraints. Each check can be enabled per-rule and configured with specific options.
+
+<Info>
+Most checks support both **single object** and **array of objects** formats, allowing multiple detector instances with different configurations.
+</Info>
+
+## moduleBoundaries
+
+Enforce architecture boundaries between modules. Prevent unauthorized cross-domain imports based on file patterns.
+
+<ParamField path="moduleBoundaries" type="array">
+  Array of boundary rule objects.
+  
+  <Expandable title="Boundary Rule Properties">
+    <ParamField path="name" type="string" required>
+      Name of the boundary for identification in error messages.
+    </ParamField>
+    
+    <ParamField path="pattern" type="string" required>
+      Glob pattern for files in this boundary.
+    </ParamField>
+    
+    <ParamField path="allow" type="string[]">
+      Glob patterns for allowed imports. Files matching these patterns can be imported.
+    </ParamField>
+    
+    <ParamField path="deny" type="string[]">
+      Glob patterns for denied imports. Overrides `allow` patterns.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<CodeGroup>
+
+```json Basic Example
+{
+  "moduleBoundaries": [
+    {
+      "name": "ui-components",
+      "pattern": "src/components/**/*",
+      "allow": ["src/utils/**/*", "src/types/**/*"],
+      "deny": ["src/api/**/*"]
+    },
+    {
+      "name": "api-layer",
+      "pattern": "src/api/**/*",
+      "allow": ["src/utils/**/*", "src/types/**/*"],
+      "deny": ["src/components/**/*"]
+    }
+  ]
+}
+```
+
+```json Layered Architecture
+{
+  "moduleBoundaries": [
+    {
+      "name": "presentation-layer",
+      "pattern": "src/presentation/**/*",
+      "allow": ["src/application/**/*", "src/domain/**/*"],
+      "deny": ["src/infrastructure/**/*"]
+    },
+    {
+      "name": "application-layer",
+      "pattern": "src/application/**/*",
+      "allow": ["src/domain/**/*"],
+      "deny": ["src/presentation/**/*", "src/infrastructure/**/*"]
+    },
+    {
+      "name": "domain-layer",
+      "pattern": "src/domain/**/*",
+      "allow": [],
+      "deny": ["**/*"]
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+<Tip>
+**How it works:** Files matching `pattern` are checked against `allow` and `deny` rules. Imports not matching `allow` (or matching `deny`) trigger violations.
+</Tip>
+
+---
+
+## importConventions
+
+Enforce import style conventions (relative vs absolute). Automatically fix violations.
+
+<ParamField path="importConventions" type="array">
+  Array of import convention rules.
+  
+  <Expandable title="Import Convention Properties">
+    <ParamField path="rule" type="string" required>
+      Convention type. Currently only `"relative-internal-absolute-external"` is supported.
+      
+      This enforces:
+      - **Internal** imports (within same domain): relative paths
+      - **External** imports (from other domains): absolute paths using aliases
+    </ParamField>
+    
+    <ParamField path="autofix" type="boolean" default={false}>
+      Automatically fix import convention violations when running with `--fix` flag.
+    </ParamField>
+    
+    <ParamField path="domains" type="array" required>
+      Array of domain definitions. Can be strings (glob patterns) or objects.
+      
+      **Domain Object:**
+      - `path` (required): Directory with domain files
+      - `alias` (optional): Alias for absolute imports from this domain
+      - `enabled` (optional): Set to `false` to skip checks for this domain (default: `true`)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<CodeGroup>
+
+```json Feature Domains
+{
+  "importConventions": [
+    {
+      "rule": "relative-internal-absolute-external",
+      "autofix": true,
+      "domains": [
+        {
+          "path": "src/features/auth",
+          "alias": "@auth",
+          "enabled": true
+        },
+        {
+          "path": "src/features/dashboard",
+          "alias": "@dashboard",
+          "enabled": true
+        },
+        {
+          "path": "src/shared",
+          "alias": "@shared",
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}
+```
+
+```json With Disabled Domain
+{
+  "importConventions": [
+    {
+      "rule": "relative-internal-absolute-external",
+      "autofix": true,
+      "domains": [
+        {
+          "path": "src/features/auth",
+          "alias": "@auth",
+          "enabled": true
+        },
+        {
+          "path": "src/shared/ui",
+          "alias": "@ui-kit",
+          "enabled": false  // Alias used but checks disabled
+        }
+      ]
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+**Violation Examples:**
+
+```typescript
+// ❌ Bad: relative import to external domain
+// File: src/features/auth/login.ts
+import { Button } from '../../../shared/ui/Button'
+
+// ✅ Good: absolute import with alias
+import { Button } from '@shared/ui/Button'
+
+// ✅ Good: relative import within same domain
+import { validateEmail } from './validators'
+```
+
+---
+
+## circularImportsDetection
+
+Detect circular import chains in your codebase.
+
+<ParamField path="circularImportsDetection" type="object | array">
+  Circular imports detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable circular import detection.
+    </ParamField>
+    
+    <ParamField path="ignoreTypeImports" type="boolean" default={false}>
+      Exclude type-only imports when building the dependency graph.
+      
+      Useful for TypeScript projects where type imports don't cause runtime circular dependencies.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "circularImportsDetection": {
+    "enabled": true,
+    "ignoreTypeImports": true
+  }
+}
+```
+
+<Tip>
+Set `ignoreTypeImports: true` for TypeScript projects to avoid false positives from type-only circular references.
+</Tip>
+
+---
+
+## orphanFilesDetection
+
+Detect dead/orphan files unreachable from entry points. Supports autofix (deletes files).
+
+<ParamField path="orphanFilesDetection" type="object | array">
+  Orphan files detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable orphan files detection.
+    </ParamField>
+    
+    <ParamField path="validEntryPoints" type="string[]">
+      Entry point glob patterns. Files not reachable from these are considered orphans.
+      
+      If omitted, defaults to `prodEntryPoints + devEntryPoints` from rule level.
+    </ParamField>
+    
+    <ParamField path="ignoreTypeImports" type="boolean" default={false}>
+      Exclude type-only imports when building the dependency graph.
+    </ParamField>
+    
+    <ParamField path="graphExclude" type="string[]">
+      File patterns to exclude from graph analysis. These files are ignored when tracing dependencies.
+    </ParamField>
+    
+    <ParamField path="autofix" type="boolean" default={false}>
+      **Dangerous:** Automatically delete orphan files when running with `--fix` flag.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "orphanFilesDetection": {
+    "enabled": true,
+    "validEntryPoints": ["src/main.tsx", "src/pages/**/*.tsx"],
+    "ignoreTypeImports": true,
+    "graphExclude": ["**/*.test.*", "**/stories/**/*"],
+    "autofix": true
+  }
+}
+```
+
+<Warning>
+Be careful with `autofix: true` - it will **permanently delete** orphan files. Always run without `--fix` first to review.
+</Warning>
+
+---
+
+## unusedExportsDetection
+
+Detect exports that are never imported. Supports autofix (removes exports).
+
+<ParamField path="unusedExportsDetection" type="object | array">
+  Unused exports detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable unused exports detection.
+    </ParamField>
+    
+    <ParamField path="validEntryPoints" type="string[]">
+      Glob patterns for files whose exports are never reported as unused.
+      
+      If omitted, defaults to `prodEntryPoints + devEntryPoints` from rule level.
+    </ParamField>
+    
+    <ParamField path="ignoreTypeExports" type="boolean" default={false}>
+      Skip `export type` / `export interface` from analysis.
+    </ParamField>
+    
+    <ParamField path="graphExclude" type="string[]">
+      File patterns to exclude from unused exports analysis.
+    </ParamField>
+    
+    <ParamField path="ignore" type="object">
+      Map of file path globs to export name/specifier globs to suppress.
+      
+      Each value can be a string or array of strings.
+      
+      ```json
+      {
+        "src/types.ts": "B*",
+        "**/generated/**/*.ts": "*"
+      }
+      ```
+    </ParamField>
+    
+    <ParamField path="ignoreFiles" type="string[]">
+      File path globs. All unused exports from matching files are suppressed.
+    </ParamField>
+    
+    <ParamField path="ignoreExports" type="string[]">
+      Export names/specifiers (or globs) to suppress globally.
+      
+      Supports `"default"` to ignore all default exports.
+    </ParamField>
+    
+    <ParamField path="autofix" type="boolean" default={false}>
+      Automatically remove unused exports when running with `--fix` flag.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "unusedExportsDetection": {
+    "enabled": true,
+    "autofix": true,
+    "ignoreTypeExports": true,
+    "graphExclude": ["**/*.stories.tsx"],
+    "ignore": {
+      "src/types.ts": "B*",
+      "**/generated/**/*.ts": "*"
+    },
+    "ignoreFiles": ["**/*.generated.ts"],
+    "ignoreExports": ["default", "unused*"]
+  }
+}
+```
+
+---
+
+## unusedNodeModulesDetection
+
+Detect dependencies declared in package.json but not used in code.
+
+<ParamField path="unusedNodeModulesDetection" type="object | array">
+  Unused node modules detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable unused modules detection.
+    </ParamField>
+    
+    <ParamField path="includeModules" type="string[]">
+      Module patterns to include in analysis (e.g., `["@myorg/**"]`).
+    </ParamField>
+    
+    <ParamField path="excludeModules" type="string[]">
+      Module patterns to exclude from analysis (e.g., `["@types/**"]`).
+    </ParamField>
+    
+    <ParamField path="pkgJsonFieldsWithBinaries" type="string[]">
+      Package.json fields containing binary references (e.g., `["scripts", "bin"]`).
+      
+      Performs plain-text lookup to detect binary usage.
+    </ParamField>
+    
+    <ParamField path="filesWithBinaries" type="string[]">
+      File patterns to search for binary usage (e.g., `["scripts/**"]`).
+      
+      Performs plain-text lookup.
+    </ParamField>
+    
+    <ParamField path="filesWithModules" type="string[]">
+      Non-JS/TS file patterns to search for module imports (e.g., `[".storybook/main.ts"]`).
+      
+      Performs plain-text lookup.
+    </ParamField>
+    
+    <ParamField path="outputType" type="string">
+      Output format: `"list"`, `"groupByModule"`, or `"groupByFile"`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "unusedNodeModulesDetection": {
+    "enabled": true,
+    "includeModules": ["@myorg/**"],
+    "excludeModules": ["@types/**"],
+    "pkgJsonFieldsWithBinaries": ["scripts", "bin"],
+    "filesWithBinaries": ["scripts/check-something.sh"],
+    "filesWithModules": [".storybook/main.ts"],
+    "outputType": "groupByModule"
+  }
+}
+```
+
+---
+
+## missingNodeModulesDetection
+
+Detect imports that are not declared in package.json dependencies.
+
+<ParamField path="missingNodeModulesDetection" type="object | array">
+  Missing node modules detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable missing modules detection.
+    </ParamField>
+    
+    <ParamField path="includeModules" type="string[]">
+      Module patterns to include in analysis.
+    </ParamField>
+    
+    <ParamField path="excludeModules" type="string[]">
+      Module patterns to exclude from analysis.
+    </ParamField>
+    
+    <ParamField path="outputType" type="string">
+      Output format: `"list"`, `"groupByModule"`, `"groupByFile"`, or `"groupByModuleFilesCount"`.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "missingNodeModulesDetection": {
+    "enabled": true,
+    "includeModules": ["lodash", "axios"],
+    "excludeModules": ["@types/**"],
+    "outputType": "groupByFile"
+  }
+}
+```
+
+---
+
+## unresolvedImportsDetection
+
+Detect import requests that cannot be resolved during module resolution.
+
+<ParamField path="unresolvedImportsDetection" type="object | array">
+  Unresolved imports detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable unresolved imports detection.
+    </ParamField>
+    
+    <ParamField path="ignore" type="object">
+      Map of file path globs to import request glob(s) to suppress.
+      
+      Each value can be a string or array of strings.
+    </ParamField>
+    
+    <ParamField path="ignoreFiles" type="string[]">
+      File path globs. All unresolved imports from matching files are suppressed.
+    </ParamField>
+    
+    <ParamField path="ignoreImports" type="string[]">
+      Import requests (or globs) to suppress globally.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "unresolvedImportsDetection": {
+    "enabled": true,
+    "ignore": {
+      "src/index.ts": "legacy-*"
+    },
+    "ignoreFiles": ["**/*.generated.ts"],
+    "ignoreImports": ["@internal/*"]
+  }
+}
+```
+
+---
+
+## devDepsUsageOnProdDetection
+
+Detect dev dependencies imported in production code.
+
+<ParamField path="devDepsUsageOnProdDetection" type="object | array">
+  Dev dependencies usage detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable dev dependencies usage detection.
+    </ParamField>
+    
+    <ParamField path="prodEntryPoints" type="string[]">
+      Production entry points to trace from.
+      
+      If omitted, defaults to rule-level `prodEntryPoints`.
+    </ParamField>
+    
+    <ParamField path="ignoreTypeImports" type="boolean" default={false}>
+      Exclude type-only imports from graph traversal and module matching.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json
+{
+  "devDepsUsageOnProdDetection": {
+    "enabled": true,
+    "ignoreTypeImports": true
+  }
+}
+```
+
+**Example output:**
+
+```
+❌ Restricted Dev Dependencies Usage Issues (2):
+  lodash (dev dependency)
+     - src/components/Button.tsx (from entry point: src/pages/index.tsx)
+     - src/utils/helpers.ts (from entry point: src/pages/index.tsx)
+```
+
+<Tip>
+Enable `ignoreTypeImports: true` to allow importing types from dev dependencies (safe at runtime).
+</Tip>
+
+---
+
+## restrictedImportsDetection
+
+Block importing denied files/modules from selected entry points.
+
+<ParamField path="restrictedImportsDetection" type="object | array">
+  Restricted imports detection configuration.
+  
+  <Expandable title="Properties">
+    <ParamField path="enabled" type="boolean" required>
+      Enable/disable restricted imports detection.
+    </ParamField>
+    
+    <ParamField path="entryPoints" type="string[]" required>
+      Entry point patterns used to build reachable dependency graph.
+      
+      Rule-level entry points are **not** applied here - must be explicitly specified.
+    </ParamField>
+    
+    <ParamField path="graphExclude" type="string[]">
+      File patterns to exclude from graph analysis.
+    </ParamField>
+    
+    <ParamField path="denyFiles" type="string[]">
+      Denied file path patterns (e.g., `["**/*.tsx"]`).
+    </ParamField>
+    
+    <ParamField path="denyModules" type="string[]">
+      Denied module patterns (e.g., `["react", "react-*"]`).
+    </ParamField>
+    
+    <ParamField path="ignoreMatches" type="string[]">
+      File/module patterns to suppress from results.
+    </ParamField>
+    
+    <ParamField path="ignoreTypeImports" type="boolean" default={false}>
+      Exclude type-only imports from traversal.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+```json Server Entry Example
+{
+  "restrictedImportsDetection": {
+    "enabled": true,
+    "entryPoints": ["src/server.ts", "src/server/**/*.ts"],
+    "graphExclude": ["some-file-coupling-other-files.ts"],
+    "denyFiles": ["**/*.tsx"],
+    "denyModules": ["react", "react-*"],
+    "ignoreMatches": ["src/server/allowed-view.tsx", "react-awesome-lib"],
+    "ignoreTypeImports": true
+  }
+}
+```
+
+**Use case:** Prevent server code from importing browser-only libraries (React, DOM APIs, etc.).
+
+---
+
+## Multiple Detector Instances
+
+Most checks support arrays to run multiple detector instances with different configurations:
+
+```json
+{
+  "orphanFilesDetection": [
+    {
+      "enabled": true,
+      "validEntryPoints": ["src/main.tsx"],
+      "graphExclude": ["**/*.test.*"]
+    },
+    {
+      "enabled": true,
+      "validEntryPoints": ["scripts/build.ts"],
+      "graphExclude": ["src/**/*"]
+    }
+  ]
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Rules" icon="sitemap" href="/configuration/rules">
+    Learn how to structure rules
+  </Card>
+  
+  <Card title="Config File" icon="file-code" href="/configuration/config-file">
+    Complete config schema reference
+  </Card>
+  
+  <Card title="CLI: config run" icon="terminal" href="/cli/config-run">
+    Command-line options
+  </Card>
+  
+  <Card title="Monorepo Guide" icon="folder-tree" href="/guides/monorepo-support">
+    Monorepo-specific configuration
+  </Card>
+</CardGroup>

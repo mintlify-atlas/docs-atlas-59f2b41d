@@ -1,0 +1,116 @@
+---
+title: Introduction
+description: Dependency analysis and optimization toolkit for modern JavaScript and TypeScript codebases
+---
+
+<img className="block dark:hidden" src="https://github.com/jayu/rev-dep/raw/master/logo.png" alt="Rev-dep Logo" />
+<img className="hidden dark:block" src="https://github.com/jayu/rev-dep/raw/master/logo.png" alt="Rev-dep Logo" />
+
+## What is Rev-dep?
+
+Rev-dep is a high-speed static analysis tool designed to enforce architecture integrity and dependency hygiene across large-scale JavaScript and TypeScript projects. **Think of Rev-dep as a high-speed linter for your dependency graph.**
+
+As codebases scale, maintaining a mental map of dependencies becomes impossible. Rev-dep consolidates fragmented, sequential checks from multiple slow tools into a single, high-performance engine.
+
+<Note>
+Rev-dep can audit a **500k+ LoC project in approximately 500ms**, offering **10x-200x faster execution** than alternatives.
+</Note>
+
+## Why Rev-dep?
+
+Rev-dep moves beyond passive scanning to active enforcement, answering (and failing CI for) the hard questions:
+
+<CardGroup cols={2}>
+  <Card title="Architecture Integrity" icon="shield-halved">
+    Is my 'Domain A' illegally importing from 'Domain B'?
+  </Card>
+  <Card title="Dead Code & Bloat" icon="trash">
+    Are these files unreachable, or are these node_modules unused?
+  </Card>
+  <Card title="Refactoring Safety" icon="rotate">
+    Which entry points actually use this utility, and are there circular chains?
+  </Card>
+  <Card title="Workspace Hygiene" icon="broom">
+    Are my imports consistent and are all dependencies declared?
+  </Card>
+</CardGroup>
+
+## Key Capabilities
+
+### Built for Speed and CI Efficiency
+
+Implemented in **Go** to eliminate the performance tax of Node-based analysis. By processing files in parallel, Rev-dep significantly reduces CI costs and developer wait-states.
+
+<Tip>
+See our [performance comparison](/performance) showing Rev-dep is **12-200x faster** than alternatives like Madge, Knip, and dpdm.
+</Tip>
+
+### First-class Monorepo Support
+
+Designed for modern workspaces (`pnpm`, `yarn`, `npm`). Rev-dep natively resolves `package.json` **exports/imports** maps, TypeScript aliases, and traces dependencies across package boundaries.
+
+### Config-Based Codebase Governance
+
+Move beyond passive scanning. Use the configuration engine to enforce **Module Boundaries** and **Import Conventions**. Execute a full suite of hygiene checks in a **single, parallelized pass** that serves as a high-speed gatekeeper for your CI.
+
+**Available checks:**
+
+- `moduleBoundaries` - Enforce architecture boundaries between modules
+- `importConventions` - Enforce import style conventions (offers autofix)
+- `unusedExportsDetection` - Detect exports that are never used (offers autofix)
+- `orphanFilesDetection` - Detect dead/orphan files (offers autofix)
+- `unusedNodeModulesDetection` - Detect dependencies declared but not used
+- `missingNodeModulesDetection` - Detect imports missing from package.json
+- `unresolvedImportsDetection` - Detect unresolved import requests
+- `circularImportsDetection` - Detect circular imports
+- `devDepsUsageOnProdDetection` - Detect dev dependencies used in production code
+- `restrictedImportsDetection` - Block importing denied files/modules from selected entry points
+
+### Exploratory Toolkit
+
+CLI toolkit that helps debug issues with dependencies between files. Understand transitive relations between files and fix issues:
+
+- `entry-points` - Discover project entry points
+- `files` - List dependency tree files for a given entry point
+- `resolve` - Trace dependency paths between files
+- `imported-by` - List direct importers of a file
+- `circular` - List circular dependency chains
+- `node-modules` - Inspect used, unused, missing, and installed node modules
+- `lines-of-code` - Count effective LOC
+- `list-cwd-files` - List all source code files in CWD
+
+## How It Works
+
+Rev-dep performs static analysis by:
+
+1. **Building a comprehensive dependency graph** of your entire codebase
+2. **Resolving all imports** including TypeScript aliases, package.json exports, and monorepo references
+3. **Running multiple checks in parallel** across the dependency graph
+4. **Reporting violations** with precise file locations and actionable insights
+5. **Offering autofix** for many common issues
+
+<Note>
+The configuration approach builds one comprehensive dependency tree for all rules and processes multiple checks simultaneously, making it significantly faster than running individual commands sequentially.
+</Note>
+
+## Use Cases
+
+Rev-dep serves as a **high-speed gatekeeper** for your CI, ensuring your dependency graph remains lean and your architecture stays intact as you iterate:
+
+- **Pre-commit hooks** - Catch issues before they reach CI
+- **CI/CD pipelines** - Fast validation without slowing down builds
+- **Monorepo management** - Maintain boundaries between packages
+- **Code cleanup** - Identify and remove dead code systematically
+- **Refactoring** - Understand impact before making changes
+- **Architecture enforcement** - Prevent unwanted dependencies between layers
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Get started with Rev-dep in your project
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Run your first checks in minutes
+  </Card>
+</CardGroup>

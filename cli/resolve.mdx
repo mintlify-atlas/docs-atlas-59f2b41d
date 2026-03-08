@@ -1,0 +1,144 @@
+---
+title: "resolve"
+description: "Trace and display the dependency path between files in your project"
+---
+
+## Overview
+
+The `rev-dep resolve` command analyzes and displays the dependency chain between specified files. This helps you understand how different parts of your codebase are connected and why a particular file is included in an entry point's bundle.
+
+## Usage
+
+```bash
+rev-dep resolve [flags]
+```
+
+## Flags
+
+<ParamField path="-a, --all" type="boolean">
+  Show all possible resolution paths, not just the first one
+</ParamField>
+
+<ParamField path="--compact-summary" type="boolean">
+  Display a compact summary of found paths
+</ParamField>
+
+<ParamField path="--condition-names" type="string[]">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-p, --entry-points" type="string[]">
+  Entry point file(s) or glob pattern(s) to start analysis from (default: auto-detected)
+</ParamField>
+
+<ParamField path="-f, --file" type="string">
+  Target file to check for dependencies
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="string[]">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--graph-exclude" type="string[]">
+  Glob patterns to exclude files from dependency analysis
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="--module" type="string">
+  Target node module name to check for dependencies
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for resolve command
+</ParamField>
+
+## Examples
+
+### Find path between entry point and file
+
+```bash
+rev-dep resolve -p src/index.ts -f src/utils/helpers.ts
+```
+
+This shows the import chain from `src/index.ts` to `src/utils/helpers.ts`.
+
+### Find all paths to a file
+
+```bash
+rev-dep resolve -p src/index.ts -f src/utils/helpers.ts --all
+```
+
+Useful when a file is imported through multiple paths.
+
+### Check if a module is used
+
+```bash
+rev-dep resolve -p src/index.ts --module lodash
+```
+
+Shows how the `lodash` module is reached from your entry point.
+
+### Use glob pattern for entry points
+
+```bash
+rev-dep resolve -p "src/pages/**/*.tsx" -f src/components/Button.tsx
+```
+
+Finds which pages use a specific component.
+
+### Compact summary view
+
+```bash
+rev-dep resolve -p src/index.ts -f src/utils/helpers.ts --compact-summary
+```
+
+### Exclude test files from path analysis
+
+```bash
+rev-dep resolve -p src/index.ts -f src/utils/helpers.ts --graph-exclude="**/*.test.ts"
+```
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="Debug unexpected imports">
+    When a file appears in your bundle unexpectedly, use this command to trace how it's being imported.
+  </Accordion>
+
+  <Accordion title="Refactoring planning">
+    Before moving or removing a file, understand all the import paths that lead to it.
+  </Accordion>
+
+  <Accordion title="Bundle size investigation">
+    Identify why a heavy dependency is being included in your bundle.
+  </Accordion>
+
+  <Accordion title="Circular dependency debugging">
+    Use with `--all` to see all paths between files involved in circular dependencies.
+  </Accordion>
+</AccordionGroup>
+
+## Related Commands
+
+- [imported-by](/cli/imported-by) - List files that directly import a target file
+- [files](/cli/files) - List all files in an entry point's dependency tree
+- [circular](/cli/circular) - Detect circular dependencies

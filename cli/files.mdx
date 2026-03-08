@@ -1,0 +1,114 @@
+---
+title: "files"
+description: "List all files in the dependency tree of an entry point"
+---
+
+## Overview
+
+The `rev-dep files` command recursively finds and lists all files that are required by the specified entry point. This helps you understand the complete dependency tree for a given file.
+
+## Usage
+
+```bash
+rev-dep files [flags]
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="string[]">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-n, --count" type="boolean">
+  Only display the count of files in the dependency tree
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-p, --entry-point" type="string" required>
+  Entry point file to analyze
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="string[]">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for files command
+</ParamField>
+
+## Examples
+
+### List all files in entry point's dependency tree
+
+```bash
+rev-dep files --entry-point src/index.ts
+```
+
+### Count files in dependency tree
+
+```bash
+rev-dep files --entry-point src/index.ts --count
+```
+
+Useful for quickly understanding the scope of an entry point.
+
+### Analyze with type imports excluded
+
+```bash
+rev-dep files --entry-point src/index.ts --ignore-type-imports
+```
+
+This shows only runtime dependencies, excluding TypeScript type-only imports.
+
+### Analyze with monorepo support
+
+```bash
+rev-dep files --entry-point packages/app/src/index.ts --follow-monorepo-packages
+```
+
+### Use custom TypeScript config
+
+```bash
+rev-dep files --entry-point src/index.ts --tsconfig-json ./tsconfig.build.json
+```
+
+## Use Cases
+
+<AccordionGroup>
+  <Accordion title="Understanding dependency scope">
+    Use this command to see all files that would be included when bundling or analyzing a specific entry point.
+  </Accordion>
+
+  <Accordion title="Impact analysis">
+    Before making changes to shared utilities, check which entry points depend on them.
+  </Accordion>
+
+  <Accordion title="Code splitting optimization">
+    Identify overlapping dependencies between entry points to optimize bundle sizes.
+  </Accordion>
+</AccordionGroup>
+
+## Related Commands
+
+- [entry-points](/cli/entry-points) - Discover all entry points in the project
+- [resolve](/cli/resolve) - Trace the dependency path between specific files
+- [imported-by](/cli/imported-by) - Find files that import a specific file

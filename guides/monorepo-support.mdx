@@ -1,0 +1,191 @@
+---
+title: Monorepo Support
+description: First-class monorepo support with workspace package resolution and exports map support
+---
+
+Rev-dep provides first-class support for monorepo projects, enabling accurate dependency analysis across workspace packages. It natively resolves `package.json` exports/imports maps, TypeScript aliases, and traces dependencies across package boundaries.
+
+## followMonorepoPackages Flag
+
+The `--follow-monorepo-packages` flag enables resolution of imports from monorepo workspace packages. By default, this flag is set to `false` to maintain compatibility with single-package projects.
+
+<CodeGroup>
+```bash Enable for all packages
+rev-dep circular --follow-monorepo-packages
+rev-dep resolve --file src/utils.ts --follow-monorepo-packages
+rev-dep entry-points --follow-monorepo-packages
+```
+
+```bash Enable for specific packages
+rev-dep circular --follow-monorepo-packages=@myorg/utils,@myorg/common
+```
+</CodeGroup>
+
+### What It Does
+
+When enabled, rev-dep will:
+
+<AccordionGroup>
+  <Accordion title="Detect workspace packages automatically">
+    Rev-dep scans for monorepo configuration files including:
+    - `pnpm-workspace.yaml`
+    - `package.json` workspaces field (npm/yarn)
+    - Lerna configuration
+  </Accordion>
+
+  <Accordion title="Resolve imports between packages">
+    Cross-package imports are resolved using the package's exports configuration, falling back to `main`/`module` fields when exports are not defined.
+  </Accordion>
+
+  <Accordion title="Follow package.json exports">
+    Full support for the modern `exports` field including conditional exports, wildcards, and nested conditions.
+  </Accordion>
+</AccordionGroup>
+
+### Configuration File Usage
+
+In your `rev-dep.config.json`, use the `followMonorepoPackages` property at the rule level:
+
+```json
+{
+  "configVersion": "1.6",
+  "rules": [
+    {
+      "path": ".",
+      "followMonorepoPackages": true,
+      "prodEntryPoints": ["src/main.tsx"],
+      "circularImportsDetection": {
+        "enabled": true
+      }
+    }
+  ]
+}
+```
+
+<Tip>
+Set `followMonorepoPackages` to `true` to follow all workspace packages, `false` to disable it, or an array to follow only selected package names.
+</Tip>
+
+## Exports Map Support
+
+Rev-dep fully supports the `exports` field in package.json files, which is the standard way to define package entry points in modern Node.js projects.
+
+### Supported Features
+
+The exports map support includes:
+
+- **Conditional exports** using conditions like `node`, `import`, `default`, and custom conditions
+- **Wildcard patterns** for flexible subpath mapping
+- **Sugar syntax** for simple main export definitions
+- **Nested conditions** for complex resolution scenarios
+
+### Example Package Configuration
+
+```json package.json
+{
+  "name": "@myorg/utils",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./helpers": "./dist/helpers.js",
+    "./types/*": "./dist/types/*.d.ts"
+  }
+}
+```
+
+With this configuration:
+- `import '@myorg/utils'` resolves to `./dist/index.mjs` (when using `import` condition)
+- `import '@myorg/utils/helpers'` resolves to `./dist/helpers.js`
+- `import '@myorg/utils/types/config'` resolves to `./dist/types/config.d.ts`
+
+## Condition Names
+
+To control which conditional exports are resolved, use the `--condition-names` flag. This allows you to specify the priority of conditions when resolving package exports.
+
+```bash
+# Resolve exports for different environments
+rev-dep circular --condition-names=node,import,default
+rev-dep resolve --file src/utils.ts --condition-names=import,node
+rev-dep entry-points --condition-names=default,node,import
+```
+
+<Note>
+The conditions are processed in the order specified, with the first matching condition being used.
+</Note>
+
+### Common Conditions
+
+| Condition | Description |
+|-----------|-------------|
+| `node` | Node.js environment |
+| `import` | ES modules |
+| `require` | CommonJS |
+| `default` | Fallback condition |
+| Custom | Project or build tool specific conditions |
+
+### Configuration File Usage
+
+Set condition names globally in your config:
+
+```json rev-dep.config.json
+{
+  "configVersion": "1.6",
+  "conditionNames": ["import", "default"],
+  "rules": [
+    {
+      "path": ".",
+      "followMonorepoPackages": true,
+      "prodEntryPoints": ["src/main.tsx"]
+    }
+  ]
+}
+```
+
+## How It Works
+
+Rev-dep's monorepo resolution follows this workflow:
+
+<Steps>
+  <Step title="Monorepo Detection">
+    When `followMonorepoPackages` is enabled, rev-dep scans for workspace configuration (pnpm-workspace.yaml, package.json workspaces, etc.)
+  </Step>
+  
+  <Step title="Package Resolution">
+    Imports to workspace packages are resolved using the package's exports configuration, falling back to main/module fields when exports are not defined
+  </Step>
+  
+  <Step title="Dependency Validation">
+    The tool validates that cross-package imports are only allowed when the target package is listed in the consumer's dependencies or devDependencies
+  </Step>
+  
+  <Step title="Path Resolution">
+    All paths are resolved relative to their respective package roots, ensuring accurate dependency tracking across the entire monorepo
+  </Step>
+</Steps>
+
+<Check>
+This makes rev-dep particularly effective for large-scale monorepo projects where understanding cross-package dependencies is crucial for maintaining code quality and architecture.
+</Check>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Enable for monorepos" icon="sitemap">
+    Always set `followMonorepoPackages: true` in your config when working with monorepos
+  </Card>
+  
+  <Card title="Use exports field" icon="file-export">
+    Define clear package boundaries using the `exports` field in package.json
+  </Card>
+  
+  <Card title="Set condition names" icon="list-check">
+    Configure appropriate condition names for your build environment
+  </Card>
+  
+  <Card title="Validate dependencies" icon="shield-check">
+    Let rev-dep ensure cross-package imports are properly declared
+  </Card>
+</CardGroup>

@@ -1,0 +1,557 @@
+---
+title: Troubleshooting
+description: Common issues and solutions when using Rev-dep
+---
+
+This guide covers common issues you might encounter when using Rev-dep and how to resolve them.
+
+## Installation Issues
+
+### Binary Not Found
+
+**Problem:** After installing Rev-dep, the `rev-dep` command is not found.
+
+<AccordionGroup>
+  <Accordion title="Local Installation">
+    If installed locally, use npx:
+    ```bash
+    npx rev-dep --version
+    ```
+    
+    Or add to package.json scripts:
+    ```json
+    {
+      "scripts": {
+        "check:deps": "rev-dep config run"
+      }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Global Installation">
+    Ensure your global npm bin directory is in your PATH:
+    ```bash
+    # Check npm global bin path
+    npm bin -g
+    
+    # Add to PATH if needed (add to ~/.bashrc or ~/.zshrc)
+    export PATH="$(npm bin -g):$PATH"
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Version Mismatch
+
+**Problem:** Different versions of Rev-dep across team members.
+
+**Solution:** Pin the version in package.json:
+
+```json package.json
+{
+  "devDependencies": {
+    "rev-dep": "2.0.0"  // Exact version, not ^2.0.0
+  }
+}
+```
+
+## Configuration Issues
+
+### Config File Not Found
+
+**Problem:** Rev-dep can't find your configuration file.
+
+**Solution:** Ensure the config file is named correctly:
+
+<CodeGroup>
+```text Supported Names
+rev-dep.config.json
+rev-dep.config.jsonc
+.rev-dep.config.json
+.rev-dep.config.jsonc
+```
+
+```bash Check Location
+# Config should be in the directory where you run rev-dep
+ls -la | grep rev-dep.config
+
+# Or specify working directory
+rev-dep config run --cwd /path/to/project
+```
+</CodeGroup>
+
+### Invalid JSON Schema
+
+**Problem:** Configuration validation errors.
+
+**Solution:** Use the JSON schema for validation:
+
+```json
+{
+  "configVersion": "1.6",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  "rules": []
+}
+```
+
+<Tip>
+Most editors will provide autocomplete and validation with the `$schema` field.
+</Tip>
+
+### Config Version Mismatch
+
+**Problem:** `configVersion` doesn't match Rev-dep version.
+
+**Solution:** Use `"configVersion": "1.6"` for Rev-dep v2.x:
+
+```json
+{
+  "configVersion": "1.6",
+  "rules": []
+}
+```
+
+## Resolution Issues
+
+### Unresolved Imports
+
+**Problem:** Rev-dep reports imports as unresolved that should work.
+
+<AccordionGroup>
+  <Accordion title="TypeScript Path Aliases">
+    Ensure `tsconfig.json` is in the correct location:
+    ```bash
+    rev-dep config run --tsconfig-json ./tsconfig.json
+    ```
+    
+    Or specify in config:
+    ```json
+    {
+      "rules": [
+        {
+          "path": ".",
+          "tsconfigJson": "./tsconfig.json"
+        }
+      ]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Package.json Exports">
+    Verify exports field syntax:
+    ```json package.json
+    {
+      "exports": {
+        ".": "./dist/index.js",  // Correct
+        "./utils": "./dist/utils.js"  // Correct
+      }
+    }
+    ```
+    
+    Set appropriate condition names:
+    ```bash
+    rev-dep config run --condition-names=import,node,default
+    ```
+  </Accordion>
+  
+  <Accordion title="Custom Asset Extensions">
+    Add custom extensions to the config:
+    ```json
+    {
+      "customAssetExtensions": ["glb", "mp3", "wasm"]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Ignore Specific Imports">
+    Suppress false positives:
+    ```json
+    {
+      "rules": [
+        {
+          "unresolvedImportsDetection": {
+            "enabled": true,
+            "ignoreImports": ["@internal/*", "virtual:*"],
+            "ignoreFiles": ["**/*.generated.ts"]
+          }
+        }
+      ]
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Monorepo Package Not Found
+
+**Problem:** Cross-package imports not resolving in monorepo.
+
+**Solution:** Enable monorepo package following:
+
+```json
+{
+  "rules": [
+    {
+      "path": ".",
+      "followMonorepoPackages": true  // Follow all workspace packages
+    }
+  ]
+}
+```
+
+Or specify packages explicitly:
+
+```json
+{
+  "rules": [
+    {
+      "followMonorepoPackages": ["@myorg/utils", "@myorg/common"]
+    }
+  ]
+}
+```
+
+<Warning>
+Ensure workspace packages are properly declared in `pnpm-workspace.yaml`, `package.json` workspaces, or lerna config.
+</Warning>
+
+## Performance Issues
+
+### Slow Execution
+
+**Problem:** Rev-dep takes longer than expected.
+
+<Steps>
+  <Step title="Check file count">
+    ```bash
+    rev-dep list-cwd-files --count
+    ```
+    
+    If the count is very high, you may need to exclude files.
+  </Step>
+  
+  <Step title="Use ignoreFiles">
+    ```json
+    {
+      "ignoreFiles": [
+        "**/dist/**",
+        "**/build/**",
+        "**/.next/**",
+        "**/coverage/**"
+      ]
+    }
+    ```
+  </Step>
+  
+  <Step title="Optimize rule configuration">
+    Use targeted entry points instead of broad patterns:
+    ```json
+    {
+      "prodEntryPoints": [
+        "src/index.ts"  // Specific file
+      ]
+    }
+    ```
+    
+    Instead of:
+    ```json
+    {
+      "prodEntryPoints": [
+        "src/**/*.ts"  // Very broad
+      ]
+    }
+    ```
+  </Step>
+  
+  <Step title="Profile execution">
+    Use verbose mode to see what's taking time:
+    ```bash
+    rev-dep config run --verbose
+    ```
+  </Step>
+</Steps>
+
+### Out of Memory
+
+**Problem:** Node.js runs out of memory on large codebases.
+
+**Solution:** While Rev-dep is written in Go and doesn't typically have memory issues, if you encounter problems:
+
+```bash
+# Increase Node.js memory limit for the process manager
+NODE_OPTIONS="--max-old-space-size=4096" rev-dep config run
+```
+
+## Detection Issues
+
+### False Positives: Unused Exports
+
+**Problem:** Rev-dep reports exports as unused when they are actually used.
+
+<AccordionGroup>
+  <Accordion title="Entry Points Not Configured">
+    Ensure all entry points are specified:
+    ```json
+    {
+      "rules": [
+        {
+          "prodEntryPoints": ["src/index.ts", "src/cli.ts"],
+          "devEntryPoints": ["scripts/**", "**/*.test.*"]
+        }
+      ]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Exported for External Consumption">
+    Ignore exports in library entry points:
+    ```json
+    {
+      "rules": [
+        {
+          "unusedExportsDetection": {
+            "enabled": true,
+            "ignoreFiles": ["src/index.ts", "src/public-api.ts"]
+          }
+        }
+      ]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Used in Non-JS Files">
+    If exports are referenced in HTML, markdown, or other files:
+    ```json
+    {
+      "rules": [
+        {
+          "unusedExportsDetection": {
+            "enabled": true,
+            "ignore": {
+              "src/components/Widget.tsx": "*"
+            }
+          }
+        }
+      ]
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### False Positives: Unused Node Modules
+
+**Problem:** Modules flagged as unused when they're referenced in scripts or config.
+
+**Solution:** Configure where to look for module usage:
+
+```json
+{
+  "rules": [
+    {
+      "unusedNodeModulesDetection": {
+        "enabled": true,
+        "pkgJsonFieldsWithBinaries": ["scripts", "lint-staged"],
+        "filesWithBinaries": ["scripts/**/*.sh", ".husky/**"],
+        "filesWithModules": [".storybook/main.ts", "vite.config.ts"]
+      }
+    }
+  ]
+}
+```
+
+### False Negatives: Circular Dependencies
+
+**Problem:** Circular dependencies exist but aren't detected.
+
+**Solution:** Check if type imports are being excluded:
+
+```bash
+# Don't ignore type imports for this check
+rev-dep circular
+```
+
+If you're using `ignoreTypeImports: true`, some circular dependencies involving types will be hidden:
+
+```json
+{
+  "rules": [
+    {
+      "circularImportsDetection": {
+        "enabled": true,
+        "ignoreTypeImports": false  // Show all circular dependencies
+      }
+    }
+  ]
+}
+```
+
+## Autofix Issues
+
+### Autofix Not Working
+
+**Problem:** Running with `--fix` doesn't apply changes.
+
+<Steps>
+  <Step title="Check autofix is enabled">
+    ```json
+    {
+      "rules": [
+        {
+          "unusedExportsDetection": {
+            "enabled": true,
+            "autofix": true  // Must be true
+          }
+        }
+      ]
+    }
+    ```
+  </Step>
+  
+  <Step title="Verify check supports autofix">
+    Only these checks support autofix:
+    - `unusedExportsDetection`
+    - `orphanFilesDetection`
+    - `importConventions`
+  </Step>
+  
+  <Step title="Check file permissions">
+    Ensure files are writable:
+    ```bash
+    ls -la src/
+    ```
+  </Step>
+</Steps>
+
+### Autofix Creates Invalid Code
+
+**Problem:** After autofix, code doesn't compile.
+
+**Solution:** This is rare but can happen with:
+- Side-effect exports (exports used for their side effects, not imports)
+- Dynamic imports that Rev-dep can't trace
+
+**Workaround:**
+
+```json
+{
+  "rules": [
+    {
+      "unusedExportsDetection": {
+        "enabled": true,
+        "autofix": false,  // Review manually first
+        "ignore": {
+          "src/side-effects.ts": "*"
+        }
+      }
+    }
+  ]
+}
+```
+
+## CI/CD Issues
+
+### Passing Locally, Failing in CI
+
+**Problem:** Checks pass on local machine but fail in CI.
+
+<AccordionGroup>
+  <Accordion title="Different Node/npm Versions">
+    Pin versions in CI:
+    ```yaml
+    - uses: actions/setup-node@v3
+      with:
+        node-version: '18.x'  # Match local version
+    ```
+  </Accordion>
+  
+  <Accordion title="Missing Dependencies">
+    Ensure all dependencies are installed:
+    ```yaml
+    - run: npm ci  # Use ci, not install
+    - run: npm run check:deps
+    ```
+  </Accordion>
+  
+  <Accordion title="Working Directory Mismatch">
+    Set correct working directory:
+    ```yaml
+    - run: npm run check:deps
+      working-directory: ./packages/frontend
+    ```
+  </Accordion>
+  
+  <Accordion title="Git-ignored Files">
+    CI might not have generated files:
+    ```yaml
+    - run: npm run build  # Generate files first
+    - run: npm run check:deps
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### CI Too Slow
+
+**Problem:** Rev-dep takes too long in CI.
+
+**Solutions:**
+
+<CardGroup cols={2}>
+  <Card title="Use caching" icon="box-archive">
+    ```yaml
+    - uses: actions/cache@v3
+      with:
+        path: node_modules
+        key: ${{ hashFiles('package-lock.json') }}
+    ```
+  </Card>
+  
+  <Card title="Optimize config" icon="gauge-high">
+    ```json
+    {
+      "ignoreFiles": ["**/dist/**", "**/build/**"]
+    }
+    ```
+  </Card>
+  
+  <Card title="Use config over CLI" icon="file-code">
+    Config-based checks are 10x+ faster than running individual CLI commands
+  </Card>
+  
+  <Card title="Reduce rule scope" icon="crosshairs">
+    Target specific packages instead of scanning everything
+  </Card>
+</CardGroup>
+
+## Getting Help
+
+<Steps>
+  <Step title="Enable verbose output">
+    ```bash
+    rev-dep config run --verbose --list-all-issues
+    ```
+  </Step>
+  
+  <Step title="Check the documentation">
+    Review CLI reference and configuration docs
+  </Step>
+  
+  <Step title="Search existing issues">
+    [GitHub Issues](https://github.com/jayu/rev-dep/issues)
+  </Step>
+  
+  <Step title="Create a minimal reproduction">
+    Isolate the problem in a small test case
+  </Step>
+  
+  <Step title="Report the issue">
+    [Open a new issue](https://github.com/jayu/rev-dep/issues/new) with:
+    - Rev-dep version (`rev-dep --version`)
+    - Node version (`node --version`)
+    - Operating system
+    - Configuration file
+    - Error output
+    - Steps to reproduce
+  </Step>
+</Steps>
+
+<Info>
+For questions and discussions, check the project's GitHub repository or community forums.
+</Info>

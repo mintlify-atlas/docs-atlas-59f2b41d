@@ -1,0 +1,111 @@
+---
+title: 'node-modules installed-duplicates'
+description: 'Find and optimize duplicate package installations'
+---
+
+## Description
+
+Identifies packages that are installed multiple times in node_modules. Can optimize storage by creating symlinks between duplicate packages, reducing disk space usage.
+
+## Usage
+
+```bash
+rev-dep node-modules installed-duplicates [flags]
+```
+
+## Examples
+
+```bash
+# Find duplicate packages
+rev-dep node-modules installed-duplicates
+
+# Automatically optimize duplicates with size statistics
+rev-dep node-modules installed-duplicates --optimize --size-stats
+
+# Optimize with verbose output
+rev-dep node-modules installed-duplicates --optimize --verbose
+
+# Isolate symlinks within top-level directories
+rev-dep node-modules installed-duplicates --optimize --isolate
+```
+
+## Flags
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for installed-duplicates
+</ParamField>
+
+<ParamField path="--isolate" type="boolean">
+  Create symlinks only within the same top-level node_module directories. By default, optimize creates symlinks between top-level node_module directories (e.g. when workspaces are used). Needs `--optimize` flag to take effect
+</ParamField>
+
+<ParamField path="--optimize" type="boolean">
+  Automatically create symlinks to deduplicate packages
+</ParamField>
+
+<ParamField path="--size-stats" type="boolean">
+  Print node modules dirs size before and after optimization. Might take longer than optimization itself
+</ParamField>
+
+<ParamField path="--verbose" type="boolean">
+  Show detailed information about each optimization
+</ParamField>
+
+## Use Cases
+
+<Card title="Disk Space Optimization" icon="compress">
+  Reduce disk space usage by deduplicating identical package installations.
+</Card>
+
+<Card title="Monorepo Optimization" icon="network-wired">
+  Deduplicate packages across workspace packages by creating symlinks between top-level node_modules directories.
+</Card>
+
+<Card title="Workspace Isolation" icon="box">
+  Use `--isolate` to keep symlinks within each workspace's node_modules for stricter isolation.
+</Card>
+
+<Warning>
+  Always test your application after optimization. While symlinks are generally safe, some tools may not handle them correctly.
+</Warning>
+
+<Tip>
+  Use `--size-stats` to see exactly how much disk space you're saving. This can help justify the optimization step.
+</Tip>
+
+## How It Works
+
+The command identifies packages with identical content (same name and version) installed in multiple locations. When `--optimize` is used, it:
+
+1. Finds all duplicate package installations
+2. Keeps one copy of each duplicate
+3. Replaces other copies with symlinks to the kept copy
+4. Optionally displays size savings with `--size-stats`
+
+## Isolation Modes
+
+<Tabs>
+  <Tab title="Default (Cross-workspace)">
+    Creates symlinks between top-level node_modules directories. Maximizes disk space savings in monorepos with workspaces.
+    
+    ```bash
+    rev-dep node-modules installed-duplicates --optimize
+    ```
+  </Tab>
+  
+  <Tab title="Isolated (Per-workspace)">
+    Creates symlinks only within each top-level node_modules directory. Maintains stricter workspace isolation.
+    
+    ```bash
+    rev-dep node-modules installed-duplicates --optimize --isolate
+    ```
+  </Tab>
+</Tabs>
+
+## Related Commands
+
+- [node-modules dirs-size](/cli/node-modules-dirs-size) - Calculate total size of node_modules directories

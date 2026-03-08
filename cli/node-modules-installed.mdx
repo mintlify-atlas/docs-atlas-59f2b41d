@@ -1,0 +1,66 @@
+---
+title: 'node-modules installed'
+description: 'List all installed npm packages in the project'
+---
+
+## Description
+
+Recursively scans node_modules directories to list all installed packages. This is helpful for auditing dependencies across monorepos and understanding what packages are actually installed.
+
+## Usage
+
+```bash
+rev-dep node-modules installed [flags]
+```
+
+## Examples
+
+```bash
+# List all installed packages
+rev-dep node-modules installed
+
+# List packages from a specific organization
+rev-dep node-modules installed --include-modules=@myorg/*
+
+# Exclude specific packages from the list
+rev-dep node-modules installed --exclude-modules=@types/*
+
+# List packages in a different directory
+rev-dep node-modules installed --cwd=/path/to/project
+```
+
+## Flags
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-e, --exclude-modules" type="strings">
+  List of modules to exclude from the output
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for installed
+</ParamField>
+
+<ParamField path="-i, --include-modules" type="strings">
+  List of modules to include in the output
+</ParamField>
+
+## Use Cases
+
+<Card title="Dependency Auditing" icon="magnifying-glass-chart">
+  Get a complete list of all installed packages across your project, including nested dependencies.
+</Card>
+
+<Card title="Monorepo Management" icon="layer-group">
+  Scan multiple node_modules directories in a monorepo to understand the full dependency tree.
+</Card>
+
+<Card title="Organization Packages" icon="building">
+  Use `--include-modules=@yourorg/*` to filter packages from your organization.
+</Card>
+
+<Tip>
+  This command scans the actual node_modules directories, not just package.json files. It shows what is actually installed on disk.
+</Tip>

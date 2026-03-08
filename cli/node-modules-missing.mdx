@@ -1,0 +1,126 @@
+---
+title: 'node-modules missing'
+description: 'Find imported packages not listed in package.json'
+---
+
+## Description
+
+Identifies packages that are imported in your code but not declared in your package.json dependencies. This helps ensure all required dependencies are properly documented.
+
+## Usage
+
+```bash
+rev-dep node-modules missing [flags]
+```
+
+## Examples
+
+```bash
+# Find missing dependencies from a specific entry point
+rev-dep node-modules missing --entry-points=src/main.ts
+
+# Group results by file
+rev-dep node-modules missing --group-by-file
+
+# Group by module with file count
+rev-dep node-modules missing --group-by-module-files-count
+
+# Find missing dependencies with verbose output
+rev-dep node-modules missing --verbose
+```
+
+## Flags
+
+<ParamField path="--condition-names" type="strings">
+  List of conditions for package.json imports resolution (e.g. node, imports, default)
+</ParamField>
+
+<ParamField path="-n, --count" type="boolean">
+  Only display the count of modules
+</ParamField>
+
+<ParamField path="-c, --cwd" type="string" default="$PWD">
+  Working directory for the command
+</ParamField>
+
+<ParamField path="-p, --entry-points" type="strings">
+  Entry point file(s) to start analysis from (default: auto-detected)
+</ParamField>
+
+<ParamField path="-e, --exclude-modules" type="strings">
+  List of modules to exclude from the output
+</ParamField>
+
+<ParamField path="-b, --files-with-binaries" type="strings">
+  Additional files to search for binary usages. Use paths relative to cwd
+</ParamField>
+
+<ParamField path="-m, --files-with-node-modules" type="strings">
+  Additional files to search for module imports. Use paths relative to cwd
+</ParamField>
+
+<ParamField path="--follow-monorepo-packages" type="strings">
+  Enable resolution of imports from monorepo workspace packages. Pass without value to follow all, or pass package names
+</ParamField>
+
+<ParamField path="--group-by-file" type="boolean">
+  Organize output by project file path
+</ParamField>
+
+<ParamField path="--group-by-module" type="boolean">
+  Organize output by npm package name
+</ParamField>
+
+<ParamField path="--group-by-module-files-count" type="boolean">
+  Organize output by npm package name and show count of files using it
+</ParamField>
+
+<ParamField path="-h, --help" type="boolean">
+  Help for missing
+</ParamField>
+
+<ParamField path="-t, --ignore-type-imports" type="boolean">
+  Exclude type imports from the analysis
+</ParamField>
+
+<ParamField path="-i, --include-modules" type="strings">
+  List of modules to include in the output
+</ParamField>
+
+<ParamField path="--package-json" type="string" default="./package.json">
+  Path to package.json
+</ParamField>
+
+<ParamField path="--pkg-fields-with-binaries" type="strings">
+  Additional package.json fields to check for binary usages
+</ParamField>
+
+<ParamField path="--tsconfig-json" type="string" default="./tsconfig.json">
+  Path to tsconfig.json
+</ParamField>
+
+<ParamField path="-v, --verbose" type="boolean">
+  Show warnings and verbose output
+</ParamField>
+
+<ParamField path="--zero-exit-code" type="boolean">
+  Use this flag to always return zero exit code
+</ParamField>
+
+## Use Cases
+
+<Card title="Dependency Validation" icon="clipboard-check">
+  Ensure all imported packages are declared in package.json to prevent runtime errors.
+</Card>
+
+<Card title="Monorepo Management" icon="sitemap">
+  Use `--follow-monorepo-packages` to properly resolve dependencies across workspace packages.
+</Card>
+
+<Card title="CI/CD Validation" icon="shield-check">
+  Add to CI pipelines to catch missing dependencies before deployment.
+</Card>
+
+<Warning>
+  Missing dependencies can cause runtime errors in production. Always add identified packages to your package.json dependencies.
+</Warning>

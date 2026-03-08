@@ -1,97 +1,170 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Rev-dep Documentation"
+description: "Dependency analysis and optimization toolkit for modern JavaScript and TypeScript codebases with a very fast CLI."
 ---
 
-## Setting up
+<div style={{
+  background: 'linear-gradient(135deg, #94cb04 0%, #545454 100%)',
+  padding: '48px 32px',
+  borderRadius: '8px',
+  marginBottom: '32px',
+  color: '#ffffff'
+}}>
+  <h1 style={{ color: '#ffffff', fontSize: '48px', fontWeight: '700', marginBottom: '16px', marginTop: 0 }}>
+    Rev-dep
+  </h1>
+  <p style={{ color: '#ffffff', fontSize: '18px', marginBottom: '24px' }}>
+    High-speed dependency analysis and codebase governance for JavaScript and TypeScript projects
+  </p>
+  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+    <a href="/quickstart" style={{
+      backgroundColor: '#ffffff',
+      color: '#1a1a1a',
+      padding: '12px 24px',
+      borderRadius: '6px',
+      textDecoration: 'none',
+      fontWeight: '700',
+      display: 'inline-block'
+    }}>
+      Get Started
+    </a>
+    <a href="https://github.com/jayu/rev-dep" style={{
+      backgroundColor: 'transparent',
+      color: '#ffffff',
+      padding: '12px 24px',
+      borderRadius: '6px',
+      textDecoration: 'none',
+      fontWeight: '700',
+      border: '2px solid #ffffff',
+      display: 'inline-block'
+    }}>
+      View on GitHub
+    </a>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+## Why Rev-dep?
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
+Rev-dep is a high-performance CLI tool designed to enforce architecture integrity and dependency hygiene across large-scale JavaScript and TypeScript projects. Built in Go for exceptional speed, it consolidates fragmented checks from multiple tools into a single, parallelized pass.
+
+<CardGroup cols={2}>
+  <Card title="10x-200x Faster" icon="bolt">
+    Built in Go to eliminate Node.js performance bottlenecks. Audit 500k+ LoC in ~500ms.
+  </Card>
+  <Card title="Config-Based Governance" icon="shield-check">
+    Execute multiple hygiene checks in one parallelized pass. Enforce module boundaries and import conventions.
+  </Card>
+  <Card title="Monorepo Native" icon="cubes">
+    First-class support for modern workspaces. Resolves package.json exports/imports maps and TypeScript aliases.
+  </Card>
+  <Card title="Exploratory Toolkit" icon="magnifying-glass">
+    Debug dependency issues with powerful CLI commands. Trace transitive relations and fix problems quickly.
+  </Card>
+</CardGroup>
+
+## Quick Start
+
+<Steps>
+  <Step title="Install Rev-dep">
+    Install as a development dependency in your project:
+    
+    <CodeGroup>
+    ```bash npm
+    npm install -D rev-dep
+    ```
+    
+    ```bash yarn
+    yarn add -D rev-dep
+    ```
+    
+    ```bash pnpm
+    pnpm add -D rev-dep
+    ```
+    </CodeGroup>
+  </Step>
+  
+  <Step title="Initialize Configuration">
+    Create a configuration file with sensible defaults:
+    
+    ```bash
+    npx rev-dep config init
+    ```
+  </Step>
+  
+  <Step title="Run Checks">
+    Execute all configured checks:
+    
+    ```bash
+    npx rev-dep config run
+    ```
+  </Step>
+</Steps>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Circular Dependency Detection" icon="circle-nodes" href="/cli/circular">
+    Detect circular imports that can cause hard-to-debug issues
+  </Card>
+  <Card title="Unused Code Detection" icon="trash-can" href="/configuration/checks">
+    Find orphan files and unused exports with autofix support
+  </Card>
+  <Card title="Module Boundaries" icon="border-all" href="/configuration/checks">
+    Enforce architecture rules between different parts of your codebase
+  </Card>
+  <Card title="Import Conventions" icon="code-branch" href="/configuration/checks">
+    Standardize import styles with automatic fixes
+  </Card>
+  <Card title="Dependency Validation" icon="box-check" href="/cli/node-modules-unused">
+    Identify unused, missing, or duplicate node_modules
+  </Card>
+  <Card title="CI Integration" icon="gears" href="/guides/ci-integration">
+    Fast enough to run on every commit without slowing down CI
+  </Card>
+</CardGroup>
+
+## Governance Capabilities
+
+Rev-dep moves beyond passive scanning to active enforcement, answering critical questions:
+
+- **Architecture Integrity**: "Is my 'Domain A' illegally importing from 'Domain B'?"
+- **Dead Code & Bloat**: "Are these files unreachable, or are these `node_modules` unused?"
+- **Refactoring Safety**: "Which entry points actually use this utility, and are there circular chains?"
+- **Workspace Hygiene**: "Are my imports consistent and are all dependencies declared?"
+
+<Card title="Explore the CLI Reference" icon="terminal" href="/cli/overview">
+  Browse all available commands and their options
 </Card>
 
-## Make it yours
+## Performance Comparison
 
-Design a docs site that looks great and empowers your users.
+Rev-dep significantly outperforms alternatives:
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+| Task | Rev-dep | Alternative | Speedup |
+|------|---------|-------------|---------|
+| Find circular dependencies | 289ms | dpdm-fast: 7,061ms | 24x faster |
+| Find unused exports | 303ms | knip: 6,606ms | 22x faster |
+| Find unused files | 277ms | knip: 6,596ms | 23x faster |
+| Find unused node modules | 287ms | knip: 6,572ms | 22x faster |
+| Discover entry points | 323ms | madge: 67,000ms | 207x faster |
 
-## Create beautiful pages
+<Tip>
+  Rev-dep can audit a 500k+ LoC project in approximately 500ms, making it practical to run on every commit.
+</Tip>
 
-Everything you need to create world-class documentation.
+## Next Steps
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Installation Guide" icon="download" href="/installation">
+    Learn how to install Rev-dep globally or locally
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Quickstart Tutorial" icon="rocket" href="/quickstart">
+    Get up and running with your first checks
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Configuration Guide" icon="gear" href="/configuration/overview">
+    Set up config-based checks for your project
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Monorepo Support" icon="cubes" href="/guides/monorepo-support">
+    Learn how to use Rev-dep in monorepo projects
   </Card>
-</Columns>
-
-## Need inspiration?
-
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+</CardGroup>

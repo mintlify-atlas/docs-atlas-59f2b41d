@@ -1,0 +1,360 @@
+---
+title: 'Config File Structure'
+description: 'Complete reference for the rev-dep.config.json schema'
+---
+
+## Configuration Schema
+
+The Rev-dep configuration file uses a structured JSON schema that defines how your codebase should be analyzed and governed.
+
+### Supported File Names
+
+Rev-dep looks for configuration files in this order:
+
+- `.rev-dep.config.jsonc` (recommended - supports comments)
+- `.rev-dep.config.json`
+- `rev-dep.config.jsonc`
+- `rev-dep.config.json`
+
+<Tip>
+Use `.jsonc` extension for **JSON with Comments** support, allowing you to document your configuration.
+</Tip>
+
+## Root Properties
+
+<ParamField path="configVersion" type="string" required>
+  Configuration version string. Current version: `"1.6"`
+  
+  Ensures compatibility between your config file and the CLI version.
+</ParamField>
+
+<ParamField path="$schema" type="string">
+  JSON schema URL for editor validation and autocompletion.
+  
+  ```json
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true"
+  ```
+  
+  Enables IntelliSense in VS Code and other editors.
+</ParamField>
+
+<ParamField path="rules" type="array" required>
+  Array of rule objects. Each rule targets a specific directory and defines checks for that scope.
+  
+  See [Rules](/configuration/rules) for detailed documentation.
+</ParamField>
+
+<ParamField path="conditionNames" type="string[]">
+  Array of condition names for package.json exports resolution.
+  
+  ```json
+  "conditionNames": ["import", "node", "default"]
+  ```
+  
+  Controls which conditional exports are resolved when analyzing imports. Common conditions:
+  - `"import"` - ES modules
+  - `"require"` - CommonJS
+  - `"node"` - Node.js environment
+  - `"default"` - Fallback condition
+  - Custom conditions specific to your build tools
+</ParamField>
+
+<ParamField path="customAssetExtensions" type="string[]">
+  Additional asset extensions treated as resolvable imports.
+  
+  ```json
+  "customAssetExtensions": ["glb", "mp3", "woff2"]
+  ```
+  
+  Default list already covers common extensions for fonts, images, and config files. Use this to add project-specific asset types.
+  
+  <Note>
+  Extensions should **not** include the leading dot (use `"mp3"` not `".mp3"`).
+  </Note>
+</ParamField>
+
+<ParamField path="ignoreFiles" type="string[]">
+  Global file patterns to ignore across all rules.
+  
+  ```json
+  "ignoreFiles": ["dist/**/*", "build/**/*", "*.min.js"]
+  ```
+  
+  Git-ignored files are skipped by default. Use this for additional exclusions.
+</ParamField>
+
+## Quick Start Example
+
+<CodeGroup>
+
+```json Minimal Config
+{
+  "configVersion": "1.6",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  "rules": [
+    {
+      "path": ".",
+      "prodEntryPoints": ["src/main.tsx", "src/pages/**/*.tsx"],
+      "devEntryPoints": ["scripts/**", "**/*.test.*"],
+      "unusedExportsDetection": {
+        "enabled": true,
+        "autofix": true
+      },
+      "orphanFilesDetection": {
+        "enabled": true,
+        "autofix": true
+      },
+      "unusedNodeModulesDetection": { 
+        "enabled": true 
+      },
+      "circularImportsDetection": { 
+        "enabled": true 
+      }
+    }
+  ]
+}
+```
+
+```jsonc With Comments
+{
+  // Configuration version - update when upgrading rev-dep
+  "configVersion": "1.6",
+  
+  // Enable IDE autocompletion and validation
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  
+  // Ignore build outputs
+  "ignoreFiles": ["**/*.test.*"],
+  
+  "rules": [
+    {
+      "path": ".",
+      
+      // Production entry points
+      "prodEntryPoints": [
+        "src/main.tsx",
+        "src/pages/**/*.tsx"
+      ],
+      
+      // Development entry points
+      "devEntryPoints": [
+        "scripts/**",
+        "**/*.test.*"
+      ],
+      
+      // Auto-remove unused exports
+      "unusedExportsDetection": {
+        "enabled": true,
+        "autofix": true
+      },
+      
+      // Auto-delete orphan files
+      "orphanFilesDetection": {
+        "enabled": true,
+        "autofix": true
+      },
+      
+      // Report unused dependencies
+      "unusedNodeModulesDetection": { 
+        "enabled": true 
+      },
+      
+      // Prevent circular dependencies
+      "circularImportsDetection": { 
+        "enabled": true 
+      }
+    }
+  ]
+}
+```
+
+```json Comprehensive Example
+{
+  "configVersion": "1.6",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  "conditionNames": ["import", "default"],
+  "ignoreFiles": ["**/*.test.*"],
+  "rules": [
+    {
+      "path": ".",
+      "followMonorepoPackages": true,
+      "prodEntryPoints": ["src/main.tsx", "src/pages/**/*.tsx", "src/server.ts"],
+      "devEntryPoints": ["scripts/**", "**/*.test.*"],
+      
+      "moduleBoundaries": [
+        {
+          "name": "ui-components",
+          "pattern": "src/components/**/*",
+          "allow": ["src/utils/**/*", "src/types/**/*"],
+          "deny": ["src/api/**/*"]
+        },
+        {
+          "name": "api-layer",
+          "pattern": "src/api/**/*",
+          "allow": ["src/utils/**/*", "src/types/**/*"],
+          "deny": ["src/components/**/*"]
+        }
+      ],
+      
+      "importConventions": [
+        {
+          "rule": "relative-internal-absolute-external",
+          "autofix": true,
+          "domains": [
+            {
+              "path": "src/features/auth",
+              "alias": "@auth",
+              "enabled": true
+            },
+            {
+              "path": "src/shared/ui",
+              "alias": "@ui-kit",
+              "enabled": false
+            }
+          ]
+        }
+      ],
+      
+      "circularImportsDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true
+      },
+      
+      "orphanFilesDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true,
+        "graphExclude": ["**/*.test.*", "**/stories/**/*"],
+        "autofix": true
+      },
+      
+      "unusedNodeModulesDetection": {
+        "enabled": true,
+        "includeModules": ["@myorg/**"],
+        "excludeModules": ["@types/**"],
+        "pkgJsonFieldsWithBinaries": ["scripts", "bin"],
+        "filesWithBinaries": ["scripts/check-something.sh"],
+        "filesWithModules": [".storybook/main.ts"],
+        "outputType": "groupByModule"
+      },
+      
+      "missingNodeModulesDetection": {
+        "enabled": true,
+        "includeModules": ["lodash", "axios"],
+        "excludeModules": ["@types/**"],
+        "outputType": "groupByFile"
+      },
+      
+      "unusedExportsDetection": {
+        "enabled": true,
+        "autofix": true,
+        "ignoreTypeExports": true,
+        "graphExclude": ["**/*.stories.tsx"],
+        "ignore": {
+          "src/types.ts": "B*",
+          "**/generated/**/*.ts": "*"
+        },
+        "ignoreFiles": ["**/*.generated.ts"],
+        "ignoreExports": ["default", "unused*"]
+      },
+      
+      "unresolvedImportsDetection": {
+        "enabled": true,
+        "ignore": {
+          "src/index.ts": "legacy-*"
+        },
+        "ignoreFiles": ["**/*.generated.ts"],
+        "ignoreImports": ["@internal/*"]
+      },
+      
+      "devDepsUsageOnProdDetection": {
+        "enabled": true,
+        "ignoreTypeImports": true
+      },
+      
+      "restrictedImportsDetection": {
+        "enabled": true,
+        "entryPoints": ["src/server.ts", "src/server/**/*.ts"],
+        "graphExclude": ["some-file-coupling-other-files.ts"],
+        "denyFiles": ["**/*.tsx"],
+        "denyModules": ["react", "react-*"],
+        "ignoreMatches": ["src/server/allowed-view.tsx", "react-awsome-lib"],
+        "ignoreTypeImports": true
+      }
+    }
+  ]
+}
+```
+
+</CodeGroup>
+
+## Monorepo Configuration
+
+<Accordion title="Monorepo Root Configuration Example">
+
+For monorepo projects, you typically have a root rule and rules for each package:
+
+```json
+{
+  "configVersion": "1.6",
+  "$schema": "https://github.com/jayu/rev-dep/blob/master/config-schema/1.6.schema.json?raw=true",
+  "rules": [
+    {
+      "path": ".",
+      "moduleBoundaries": [
+        {
+          "name": "packages",
+          "pattern": "packages/**/*",
+          "allow": ["packages/**/*"]
+        }
+      ]
+    },
+    {
+      "path": "packages/client",
+      "prodEntryPoints": ["src/index.tsx"],
+      "circularImportsDetection": { "enabled": true },
+      "unusedExportsDetection": { "enabled": true }
+    },
+    {
+      "path": "packages/server",
+      "prodEntryPoints": ["src/index.ts"],
+      "circularImportsDetection": { "enabled": true },
+      "devDepsUsageOnProdDetection": { "enabled": true }
+    }
+  ]
+}
+```
+
+Running `rev-dep config init` at the workspace root automatically discovers packages and generates this structure.
+
+</Accordion>
+
+## Supported Config Versions
+
+The CLI supports the following config versions:
+
+- `"1.0"`, `"1.1"`, `"1.2"`, `"1.3"`, `"1.4"`, `"1.5"`, `"1.6"`
+
+<Warning>
+Using an unsupported `configVersion` will result in an error. Always update to the latest version for new features.
+</Warning>
+
+## Validation
+
+The config file is strictly validated on load:
+
+- **Unknown fields** are rejected with clear error messages
+- **Type mismatches** are caught (e.g., string where array expected)
+- **Required fields** must be present
+- **Pattern validation** ensures glob patterns don't start with `./` or `../`
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Rules Configuration" icon="sitemap" href="/configuration/rules">
+    Learn how to structure rules for different parts of your codebase
+  </Card>
+  
+  <Card title="Available Checks" icon="check-double" href="/configuration/checks">
+    Explore all check types and their configuration options
+  </Card>
+</CardGroup>
